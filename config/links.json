@@ -9,6 +9,9 @@
   "solutions": {
     "rollupfield": {
       "repositoryUrl": "https://github.com/KsgaConsulting/rollupfield"
+    },
+    "email-templates": {
+      "repositoryUrl": "https://github.com/KsgaConsulting/emailtemplateeditor"
     }
   }
 }

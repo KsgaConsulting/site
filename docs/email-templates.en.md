@@ -1,103 +1,101 @@
-For a first hands-on session, read parts 1 to 4 and 8. The rest is there when you need it.
+This guide explains how Email Templates works, from the first template to the email created from a record. For a first look, read parts 1, 3, 5 and 8. Read the rest as needed. The Dynamics 365 screens come from a development environment; the editor and the picker are shown in English, the language of the user.
 
-**Try it without installing anything.** The [interactive demo](solutions/email-templates/demo) has three walkthroughs, with real templates and fictional records. A: a template builds itself before your eyes (table, fields, relationship, condition, table) and the result is computed with the real engine. B: you open the picker from the command bar, choose a template and create the draft. C: you add, edit and remove the button.
+**Try it without installing anything.** The [interactive demo](solutions/email-templates/demo) has three walkthroughs, with real templates and fictional records. A: a template builds itself before your eyes and the result is computed with the real engine. B: you pick a template from a record and create the draft. C: you add, edit and remove the button.
 
-## 1. The principle in brief
+## 1. How it works
 
-Email Templates adds an email template editor and a picker to Dynamics 365. A template is a document (JSON) that describes the recipients, the subject and the body of a message, with the record's data, conditions, dynamic tables and parameters typed in by the user. It is meant for teams who often write the same messages from a record (contact, account, opportunity or any other table) and who want to maintain them without development.
+Email Templates lets you write a standard message **once**, then create it **in one click** from any record (a contact, an account, an opportunity…). The message fills itself in with the record's data, changes its text according to conditions, shows tables, and can ask the user for a few values before it is created.
 
-The journey takes three steps:
+Three people take part, each at their own moment:
 
-1. **Write a template** in the Éditeur KSGA app: target table, content, conditions, tables, parameters.
-2. **Add a button** called "Email template" to the command bar of that table's form, from the Settings screen.
-3. **Choose and create**: the user opens the picker from the record, chooses a template, fills in the parameters, checks the preview, then creates an email draft.
+1. **The author writes a template** in the "Éditeur KSGA" app: the text, the record data to insert, the conditions, the tables, the values to ask for (the parameters).
+2. **The administrator adds an "Email template" button** to the command bar of the relevant records, from the Settings screen.
+3. **The user clicks the button**, picks a template, fills in the parameters if there are any, checks the preview, then creates the email draft.
+
+This is what the user sees on an opportunity: the buttons in the command bar, then the list of templates offered for that record.
+
+![The Email template buttons in an opportunity's command bar](docs/img/crm-bar.en.png)
+
+![The picker: the templates offered for the displayed opportunity](docs/img/crm-picker.en.png)
 
 | Word | Meaning in this guide |
 | --- | --- |
-| Template | A message model, stored in the `ksga_emailtemplate` table |
-| Target table | The table the template applies to (contact, account, opportunity…) |
-| Parameter | A value asked from the user when the template is chosen |
-| Mode | What happens on a template click: create, check then create, check, create and send |
-| Button | A command bar action that opens the picker on the record on screen |
-| Draft | The email that is created, in Dynamics or in Outlook, never sent without the user's action |
+| Template | A message model: recipients, subject and body |
+| Record | The displayed item: a contact, an account, an opportunity… |
+| Parameter | A value the user fills in when choosing the template (a discount, a date…) |
+| Mode | What happens when a template is clicked: create right away, check before creating, or check then send |
+| Button | The command bar action that opens the picker on the displayed record |
+| Draft | The email created, in Dynamics or in Outlook: it is never sent without a user action |
 
-**Safety.** Automatic sending is off by default. Sending asks for an explicit confirmation. Nothing is sent without the user's action.
+**Safety.** Automatic sending is off by default. Sending asks for an explicit confirmation. Nothing is sent without a user action.
 
-## 2. Installation and prerequisites
+## 2. Install the solution
 
-The solution is named `KsgaEmailTemplate` (version 1.0.0.0, publisher KSGA Consulting). It can be downloaded from the solution page as a **managed** solution. The **unmanaged** version is available in the `download/` folder of the GitHub repository.
+The solution is named `KsgaEmailTemplate` (version 1.0.0.0, publisher KSGA Consulting). It is downloaded from the solution page, as a **managed** solution.
 
-1. In Power Apps, open Solutions, then Import solution, and choose the file. From the command line: `pac solution import --path KsgaEmailTemplate.zip --publish-changes`.
-2. Fill in the environment variables if the wizard offers them (see 12). The default values are fine for a first try.
-3. Finish the import, then **reload the app** (Ctrl+F5). After an import, the app may show the old form once or twice while the metadata cache refreshes.
+1. In Power Apps, open Solutions, then Import solution, and choose the file.
+2. Fill in the starting settings if the wizard offers them. The default values are fine for a first try (see 9).
+3. Finish the import, then **reload the app** (Ctrl+F5). After an import, the app may show the old form for one or two openings, until the cache refreshes.
 
-**What the solution contains**
+The import adds the **Éditeur KSGA** app, with two menu entries: **Email templates** (the list of templates) and **Settings** (the settings and the buttons).
 
-| Component | Role |
+| Who | Right needed |
 | --- | --- |
-| `ksga_emailtemplate` table | The templates |
-| `ksga_emailtemplateparameter` table | The parameters of a template |
-| Éditeur KSGA app | Two menu entries: Email templates and Settings |
-| Web resources | The editor and the picker (one Angular application), the form and button scripts, the Microsoft sign-in return page, the icons |
-| 5 environment variables | `ksga_Delivery`, `ksga_GraphSignIn`, `ksga_GraphClientId`, `ksga_GraphTenantId`, `ksga_AllowSend` |
+| User who creates emails from a record | Read templates and their parameters, and create emails (activities) |
+| Template author | Create, edit and delete templates and parameters, and access the Éditeur KSGA app |
+| Button administrator | The right to customize: a button is an app action (see 7) |
 
-**Security roles.** The solution does not ship a role: both tables are user-owned, and their privileges are granted like any other table's.
+The solution ships no security role: these rights are granted like for any Dynamics data.
 
-| Who | Privilege needed |
-| --- | --- |
-| A user who creates emails from the picker | Read on the `ksga_emailtemplate` and `ksga_emailtemplateparameter` tables, and create on email activities |
-| A template author | Create, write and delete on both tables, and access to the Éditeur KSGA app |
-| A button creator | The right to customize: a button is an app action (see 11) |
+The demo's sample templates are not included: each organization writes its own.
 
-The sample templates are not part of the solution, because they are data. The GitHub repository holds the `seed/build-templates.mjs` generator, which produces 26 templates (8 for contacts, 8 for accounts, 10 for opportunities, 4 of them with parameters): the JSON of each one is pasted into the Document tab of a new template (see 5.9). The site demo shows these templates.
+## 3. Create a template
 
-## 3. The tables
+### 3.1 The form
 
-### 3.1 ksga_emailtemplate
+In the Éditeur KSGA app, open **Email templates**: the list shows every template, here those of a test environment.
 
-| Column | Role |
-| --- | --- |
-| Name (`ksga_name`) | Template name, shown on the picker card |
-| Table (`ksga_entityname`) | Target table, for example `contact`. It is chosen **at creation** and can no longer be changed |
-| Categories (`ksga_categories`) | Labels separated by `\|`, for example `Client\|Suivi`. The picker filters on them |
-| Description (`ksga_description`) | 300 characters at most, shown on the card |
-| Mode (`ksga_mode`) | Create, Check and create (default) or Check, create and send (see 7) |
-| Document (`ksga_jsontemplate`) | The template's JSON, written by the editor |
+![The list of templates](docs/img/crm-list.en.png)
 
-### 3.2 ksga_emailtemplateparameter
+Click **New** to create one, or open an existing template. The form asks for, in this order:
 
-One record per parameter, linked to its template (cascade delete). Its columns are detailed in part 6. The template form lists them in the Parameters tab.
+1. The **name**: it is the card title in the picker.
+2. The **description**: 300 characters at most, shown under the name in the picker.
+3. The **mode**: what happens when the user chooses the template (see 6).
+4. The **record type** (the **Table** field): contact, account, opportunity… It is the type of record the template will be offered on. A helper offers search by name, shortcuts for common records and flags custom records. This choice is made **at creation**: once saved, it is locked (the padlock).
+5. The **categories**: type a label then click **Add**. The picker can filter on these categories (Client, Offer, Follow-up…).
 
-## 4. Create a template
+![A template's form: name, description, mode, record type and categories](docs/img/crm-form.en.png)
 
-1. Open the Éditeur KSGA app, Email templates table, then New.
-2. Enter the **name**, then choose the **table**: a picker offers search by display or logical name, shortcuts (contact, account, opportunity…) and flags custom tables. The table can no longer be changed after saving.
-3. Fill in the categories (entered as tags), the description and the mode.
-4. Save, then click **Edit** in the command bar: the editor opens full page. The button first saves the form if it was modified.
+Save, then click **Edit** in the command bar: the editor opens in a window. The button saves the form first if it was modified.
 
-In this order: the name, the description, the mode, the **table** (required, locked after saving), the **categories** (type, then Add), then Save. The **Edit** command then opens the editor in a popup.
+Under the fields, the form shows a **preview of the template**: you can recognize the conditions (IF / THEN / ELSE) and the inserted data, for example a parameter (see 5).
 
-![The template form: table and categories chosen, template saved](docs/img/et-build-form.en.png)
+![The template preview under the form](docs/img/crm-form-preview.en.png)
 
-On the form, everything is read-only except the name, the categories, the description and the mode; a preview of the template shows under the fields. Parameters are managed in the Parameters tab (see 6).
+The owner (Owner) is the user the template belongs to. The **Parameters** tab lists the values the template will ask the user for (see 5).
 
-### 4.1 A template from A to Z
+### 3.2 A template from A to Z
 
 Walkthrough A of the demo plays this example (an offer on an opportunity); each step matches a gesture of the editor.
 
-1. **Fields and relationship.** In the Data tree, **+ Fields** opens the list of the table's fields (filter, a click on a row adds it); **+ Relationship** gives access to the fields of a linked record, here the contact. A click on **+** to the right of a field inserts it at the cursor: in To, in the subject or in the body. Text is typed straight into the message.
+1. **Choose the record type and the categories, then save.**
+
+![The template form: record type and categories chosen, template saved](docs/img/et-build-form.en.png)
+
+2. **Insert fields and a relationship.** In the Data tree, **+ Fields** opens the list of the record's fields (filter, a click on a row adds it); **+ Relationship** gives access to the fields of a linked record, here the contact. A click on **+** to the right of a field inserts it at the cursor: in To, in the subject or in the body. Text is typed straight into the message.
 
 ![Adding the opportunity's fields](docs/img/et-build-fields.en.png)
 
-2. **Condition.** The Condition button opens "Show if all (or any) of the rules are true": a field, an operator, a value. The Then and Else texts are typed afterwards in the block.
+3. **Add a condition.** The Condition button opens "Show if all (or any) of the rules are true": a field, an operator, a value. The Then and Else texts are typed afterwards in the block.
 
 ![The condition on probability](docs/img/et-build-condition.en.png)
 
-3. **Dynamic table.** The Table button asks for the source (a 1-N relationship), then the columns, the rows (filter, sort), the grouping and totals, and the style.
+4. **Add a dynamic table.** The Table button asks for the source (the linked records to show as rows), then the columns, the rows (filter, sort), the grouping and totals, and the style.
 
 ![The built message: recipient, subject, two paragraphs, condition and table](docs/img/et-build-table.en.png)
 
-4. **Result.** The Test tab computes the message with a record's data. With the first opportunity (probability 70), the condition shows the Then text:
+5. **Test the result.** The Test tab computes the message with a record's data. With the first opportunity (probability 70), the condition shows the Then text:
 
 ![Result with the first opportunity](docs/img/et-build-result.en.png)
 
@@ -105,273 +103,243 @@ With the second one (probability 30), it is the Else text, and the table shows i
 
 ![Result with the second opportunity](docs/img/et-build-result2.en.png)
 
-## 5. The editor
+## 4. The editor
 
-The editor has three tabs: Editor, Document and Test. The JSON document is the source of truth: unknown keys are kept, and a round trip with no change alters nothing. The **Problems** badge at the top lists what is wrong: invalid structure, unknown data, missing condition or table.
+The editor opens in a window from the Edit button. It has three tabs: **Editor** (you write), **Document** (the template's content as plain text, for advanced use) and **Test** (you see the computed message). The header recalls the name, the record type and the categories, with the interface language and the **No issues** pill (or the list of what is wrong).
 
-### 5.1 Recipients, subject and body
+![The editor: the data tree on the left, the message on the right](docs/img/crm-editor.en.png)
 
-The header holds the **To**, **Cc** and **Bcc** recipients (Bcc appears once it is filled in), the **subject** and the body. Each recipient is a free address or a piece of data from the tree (for example the contact's email). The subject takes text and data. If no "To" recipient is found for a record, the draft is still created and the preview flags it.
+### 4.1 Recipients, subject and body
 
-### 5.2 The Data tree
+The header holds the **To**, **Cc** and **Bcc** recipients (Bcc appears once filled), the **subject** and the body. Each recipient is a freely typed address or a piece of data from the tree (for example the contact's email). The subject accepts text and data. If no "To" recipient is found for a record, the draft is still created and the preview flags it.
 
-On the left, the Data tree offers what the message can use:
+### 4.2 The Data tree
+
+On the left, the Data tree offers everything the message can use:
 
 | Group | Content |
 | --- | --- |
-| The record | Its fields (+ Fields) and its N-1 relationships (+ Relationship), on several levels |
+| The record | Its fields (+ Fields) and the fields of linked records (+ Relationship), over several levels: an opportunity's contact, its owner, its account… |
 | Signed-in user | Their fields and relationships, for example for the signature |
 | Context | The link to the record, the organization address, today's date |
+| Parameters | The values this template asks the user for (see 5) |
 | Environment variables | The organization's (secrets excluded), added with + Variables |
-| Parameters | Those of the template's `ksga_emailtemplateparameter` rows (see 6) |
-| Tables | The template's 1-N tables (see 5.6) |
+| Tables | The template's dynamic tables (see 4.6) |
 
-A click inserts the data at the cursor. For an environment variable the tag is **dynamic** (value read when the message is built); the "T" button copies the current value as **fixed text**.
+A click on **+** inserts the data at the cursor. The word **used** shows next to data already present in the message. For an environment variable, the tag is **dynamic** (value read at send time); the "T" button copies the current value as **fixed text**.
 
-### 5.3 Insert a data tag and its options
+### 4.3 Inserting data and its options
 
-An inserted piece of data is a blue tag in the body. A double click opens its options:
+An inserted piece of data is a blue tag in the body. A double-click opens its options:
 
 - **Display**: the value, or the field's label.
 - **Format**: number (decimals), money (currency, decimals), date, date and time (free pattern, for example `dd/MM/yyyy`), yes / no (chosen labels).
-- **Value if empty**: a replacement text. The document-wide `onEmpty` setting then applies.
+- **Value if empty**: a replacement text. The template's general setting applies after.
 
-### 5.4 Formatting
+### 4.4 Formatting
 
 The formatting panel collapses into a rail: only one side panel is open at a time.
 
-- **Text**: bold, italic, underline, strikethrough, text and background colors (template palette), font, free size in px, superscript, subscript, letter spacing, case. The formatting of a tag applies to its whole value.
+- **Text**: bold, italic, underline, strikethrough, text and background colors, font, free size in px, superscript, subscript, letter spacing, case. A tag's formatting applies to its whole value.
 - **Styles**: 7 ready-made styles (title, subtitle, lead, text, label, note, legal notice) and template styles created from a paragraph.
-- **Paragraphs and lists**: line height, spacing before and after, indents, bulleted lists (disc, circle, square) or numbered ones (1. a. A. i. I.), sub-lists at any level (Tab and Shift+Tab), patterns (bar, info, success, warning, error, quote) and separators (thin, thick, dotted, dashed, double).
-- **Layout tables**: insertion (rows × columns), rows and columns, merge and split of cells, cell alignment, background, borders specific to each table (none, all, outline, between cells, horizontal or vertical lines; solid, dashed, dotted, double; color and thickness), table styles (header, alternating rows, spacing, full width), nested tables.
-- **Images**: pasted (Ctrl+V), dropped or chosen. They are **embedded as base64**, reduced to 800 px wide (GIFs are kept); PNG, JPEG, GIF and WebP formats. A click on the image sets width, height (proportions can be locked) and text wrapping.
+- **Paragraphs and lists**: line height, spacing before and after, indents, bulleted or numbered lists, sub-lists (Tab and Shift+Tab), patterns (bar, info, success, warning, error, quote) and separators.
+- **Layout tables**: insertion (rows × columns), merging and splitting cells, alignment, background, borders, table styles, nested tables.
+- **Images**: pasted (Ctrl+V), dropped or chosen. They are built into the message and reduced to 800 px wide (GIFs are kept); PNG, JPEG, GIF and WebP formats. A click on the image sets width, height and text wrapping.
 - **Banner**: a 600 px image added at the end of the message, with position and an optional link.
-- **Background**: a color and / or an image behind the whole message, with width (full or 480 to 800 px), minimum height, image size, position and repeat, inner margin and visibility from 10 to 100 %.
-- **Ready blocks**: two columns, three columns, promotion box, footer with legal notices.
+- **Background**: a color and / or an image behind the whole message, with width, minimum height, position, inner margin and visibility from 10 to 100 %.
+- **Ready-made blocks**: two columns, three columns, promotion box, footer with legal notices.
 
-### 5.5 If / Else if / Else conditions
+### 4.5 If / Else if / Else conditions
 
 The Condition button opens a "Show if all (or any) of the rules are true" window; it inserts a block with a **Then** part, **Else if** parts (the "+ Else if" button) and an **Else** part. Each part is editable text. The preview evaluates Then, then each Else if in order, then Else.
 
 A rule compares a piece of data with a value: `equals`, `is different from`, `is greater than (or equal to)`, `is less than (or equal to)`, `contains`, `does not contain`, `starts with`, `is in the list`, `is not in the list`, `is empty`, `is not empty`. For a table: `has at least one row`, `has no row`. The operators offered depend on the field type (text, number, money, date, choice, yes / no). Several rules combine with **AND** or **OR**.
 
-A comparison with empty data is false, except `is empty`, `is different from`, `is not in the list` and `does not contain`. Advanced conditions (nested groups) are displayed but can only be edited in the Document tab.
+A comparison with an empty value is false, except `is empty`, `is different from`, `is not in the list` and `does not contain`.
 
-### 5.6 Dynamic tables
+### 4.6 Dynamic tables
 
-A dynamic table displays the rows of a 1-N relationship of the record (an account's opportunities, a contact's tasks, an opportunity's products…).
+A dynamic table shows the rows linked to the record (an account's opportunities, a contact's tasks, an opportunity's products…).
 
 | Tab | Settings |
 | --- | --- |
-| Source | The table's 1-N relationship, searched in a list (`entity · lookup column`), and the table's name |
-| Columns | Fields, title, alignment, format and order; fields of a relationship, on **2 levels** at most |
-| Rows | **Filter** (same rules as conditions), **sort** on up to 3 criteria, row limit, text or nothing when the table is empty |
+| Source | The rows to show, chosen from a list, and the table's name |
+| Columns | Fields, title, alignment, format and order; fields of a linked record, over **2 levels** at most |
+| Rows | **Filter** (same rules as conditions), **sort** on up to 3 criteria, row limit, text or nothing if the table is empty |
 | Group | **Grouping** by a field, with subtotals, and a **grand total** |
-| Style | 8 ready-made styles (blue, green, orange, purple and gray grids, light list, plain, group bands), accent color, colored header, borders, bold first column, alternating rows |
+| Style | 8 ready-made styles, accent color, colored header, borders, bold first column, alternating rows |
 
-Row color rules (`rowRules`) can only be edited in the Document tab and are not applied to the preview.
+### 4.7 Dynamic links and action buttons
 
-### 5.7 Dynamic links and action buttons
+A link has a text and an address made of a series of pieces, **fixed text** or **data**, in the chosen order. Addresses accept only `https`, `http`, `mailto` and `tel`. A link can open in a new tab or be shown as a **button**: background, color, radius, size and full width. A button stays Outlook-compatible.
 
-A link has a text and an address made of a series of pieces, **fixed text** or **data**, in the order you want. Addresses only accept `https`, `http`, `mailto` and `tel`. Data placed after some text in the address is encoded. A link can open in a new tab or be displayed as a **button**: background, color, radius, size (small, medium, large) and full width. A button is written as a one-cell table, which keeps it compatible with Outlook.
+### 4.8 The Test tab
 
-### 5.8 The Test tab
+The Test tab computes the message without sending or saving anything. You choose a record with "Choose from a view…", fill in the template's parameters, then the preview shows recipients, subject and body.
 
-The Test tab computes the message without sending or saving anything. You choose a record with "Choose from a view…" or by GUID, fill in the template's parameters (all of them, used or not), then the preview shows recipients, subject and body. The **Test** button only appears once the record is chosen and the required parameters are filled in, with no value outside the rules.
+![The Test tab: the test record and the template parameters](docs/img/crm-editor-test.en.png)
 
-Preview limits: API calls (`model.apis`) are not run (empty value, flagged); a template field missing from the table is ignored and flagged. The preview is shown in an isolated area, with no script.
+Preview limits: calls to external APIs are not run (empty value, flagged); a template field missing from the record is ignored and flagged. The preview is displayed in an isolated area, without scripts.
 
-### 5.9 The Document tab
+## 5. Parameters: asking the user for a value
 
-The Document tab shows the `ksga_jsontemplate` JSON, with a Format button. It is also where the sample templates are pasted. Minimal structure of an empty document:
+### 5.1 What they are for
 
-```json
-{
-  "schemaVersion": 1,
-  "language": 1036,
-  "status": "draft",
-  "model": { "root": { "fields": [] } },
-  "subject": [],
-  "body": ""
-}
-```
+A standard message often has a part that changes every time: the offer proposed, the discount granted, a validity date, a personal word. Instead of editing the template each time, you declare a **parameter**. When the user **calls the template** from a record, the picker asks for the value, **checks** it, and the message is written with it: the preview updates as they type.
 
-`subject` is an array, `body` an HTML string. The column accepts 1,048,576 characters: the editor warns at 85 % and refuses to save beyond that. Base64 images are the first cause.
+A parameter's journey takes three steps:
 
-### 5.10 Outlook compatibility
+1. **You declare it** on the template (Parameters tab): a name, a type, a rule.
+2. **You use it** in the message, like any piece of data (subject, text, condition).
+3. **The user fills it in** when calling the template, in the picker's Check step.
 
-Mail clients only honor part of HTML. The editor only writes what they accept: layout tables (`role="presentation"`, `cellpadding`, `cellspacing`, `border="0"`), **inline** styles, background colors both as a style and as a `bgcolor` attribute, widths as attributes or in pixels, no absolute positioning, no form, no script.
+The example for this whole part is the template **Opportunité – Proposition personnalisée (paramètres)**, which asks for four values: the offer, the discount, the validity date and a personal message.
 
-What degrades gracefully: rounded corners (square in Outlook for Windows), `text-transform` and `letter-spacing` depending on the version. Base64 images do not display in Outlook for Windows: use an https address for it.
+### 5.2 Declaring a parameter
 
-### 5.11 Interface language
+On the template's form, the **Parameters** tab lists its parameters: display order, label, key, type and whether it is required.
 
-The interface of the editor, the picker and Settings exists in **English, French, Spanish, Portuguese and Italian**. By default it follows the user's language in Dynamics (any other language gives English). The language selector in the top bar remembers the choice. The content of emails is never translated.
+![The template's Parameters tab: four parameters](docs/img/crm-params-list.en.png)
 
-## 6. Parameters
+A click on a parameter opens it; **New Template Parameter** adds one.
 
-A parameter is a value the user fills in when choosing the template: a discount, a meeting date, a guest contact. It is declared in the template's Parameters tab, one row per parameter, then inserted into the message from the Data tree.
+![The Formule parameter: a required choice among three options](docs/img/crm-param-form.en.png)
 
-### 6.1 The columns of a parameter
-
-| Column | Role |
+| Setting | Role |
 | --- | --- |
-| Name (`ksga_name`) | Label shown to the user |
-| Key (`ksga_key`) | Technical key: lowercase letters, digits and `_` |
-| Type (`ksga_type`) | See 6.2 |
-| Required (`ksga_required`) | The message is not shown while it is empty |
-| Lines (`ksga_lines`) | Text: above 1, the field is multi-line |
-| Min and Max (`ksga_min`, `ksga_max`) | Limits for numbers and money |
-| With time (`ksga_withtime`) | Date: adds the time |
-| Allowed dates (`ksga_datepolicy`) | See 6.3 |
-| Options (`ksga_choices`) | Choices: one option per line, `label` or `value\|label` |
-| Table, view, maximum | Lookup: see 6.4 |
-| Hint (`ksga_hint`) | Text shown under the field |
+| Label | The label shown to the user, for example "Formule" |
+| Key | A short name with no space, in lowercase (letters, digits and `_`): `offer`, `discount`. It is what ties the parameter to the message |
+| Type | What the user enters (see 5.3) |
+| Required | If "Yes", the message is not created while the value is missing |
+| Order | The field's place in the picker: 10, 20, 30… |
+| Choices | For a choice: the options offered, typed one by one (then Add); to store a value different from the label, type `value\|label` |
+| Lines, Min, Max, with time, allowed dates | Depending on the type: text area size, bounds of a number or amount, time of a date, allowed dates |
+| Hint | A text shown under the field |
 
-There is no default value: the field starts empty, unless the button supplies one (see 11).
+There is no default value: the field starts empty, unless the picker is called with a value (see 7.5).
 
-### 6.2 The 12 types
+### 5.3 The types
 
-| Type | Input | Notes |
+| Type | Entry | Notes |
 | --- | --- | --- |
 | Text | One line or an area | Adjustable number of lines |
 | Email | Email address | |
 | Web address | URL | |
 | Phone | Number | |
-| Whole number | Integer | Min and max limits |
-| Decimal number | Decimal | Min and max limits |
-| Floating-point number | Float | Min and max limits |
-| Money | Amount | Min and max limits |
-| Date | Date, with or without time | Allowed dates |
-| Choice | One option | Label shown, value stored |
-| Multiple choices | Several options | Check boxes |
-| Lookup | A record of a table | See 6.4 |
+| Whole number | Integer | Min and max bounds |
+| Decimal number | Decimal | Min and max bounds |
+| Floating number | Float | Min and max bounds |
+| Money | Amount | Min and max bounds |
+| Date | Date, with or without time | Allowed dates: any, today or later, after today, today or earlier, before today |
+| Choice | One option | Displayed label, stored value |
+| Multiple choice | Several options | Check boxes |
+| Lookup | A record from a list | See 5.7 |
 
-### 6.3 Allowed dates
+### 5.4 Using a parameter in the message
 
-| Value | The date must be |
-| --- | --- |
-| All | Any |
-| Today or after | Today or later |
-| After today | Strictly after today |
-| Today or before | Today or earlier |
-| Before today | Strictly before today |
+In the editor, the template's parameters form a **Parameters** group in the Data tree, with their type and the **used** mention as soon as they appear in the message. You insert them like any piece of data, with **+**.
 
-### 6.4 The Lookup parameter
+![The Data tree: the Parameters group, with the four values already used](docs/img/crm-editor.en.png)
 
-A lookup parameter chooses a record: its **table**, a **view** that filters the records offered (empty: all) and the **maximum number** offered (50 by default). It behaves like the record: in the Data tree it has its own fields and relationships. The tags are `param.<key>` (the name of the chosen record) and `param.<key>.<field>` (one of its fields).
+In the example, the message subject is "Votre proposition **[Formule]** – **[Sujet]**": the Formule parameter slips into the subject like a field of the record. You can also:
 
-### 6.5 In the message
+- **insert it in the text**, with a format and a value if empty: "in the **[Formule]** plan";
+- **test it in a condition**, with every operator type, including `is empty` and `is not empty` for an unfilled parameter: "If **Message personnel** is not empty, then show the personal message"; "If **Remise (%)** is not empty, then show 'Discount granted: [Remise] %'".
 
-- Insert `param.<key>` like a piece of data: it can have a format and a value if empty.
-- Test a parameter in a condition: all types, including `is empty` and `is not empty` for an unfilled parameter.
-- The user sees the **rules** under each field in advance ("The value must be between 0 and 30", "The date must be after today"), then any input errors.
+The template's form shows these conditions in its preview: the "Message personnel" block will only show if it is filled, the "Remise accordée" block only if a discount is entered.
 
-### 6.6 The four templates with parameters that are provided
+![The template preview: conditions that test the parameters](docs/img/crm-form-preview.en.png)
+
+### 5.5 The parameter when the template is called
+
+This is the moment the user clicks the "Email template" button on an opportunity and chooses **Proposition personnalisée (paramètres)**. The picker moves to the **Check** step: the template and its **parameters** on the left, the **message preview** on the right.
+
+**At first, the required values are missing.** The preview does not show the message yet: it says "To show the message: Formule is required · Valable jusqu'au is required", and the **Create the email** button stays greyed out. Under each field, the rule is visible in advance: "The value must be between 0 and 30", "The date must be after today".
+
+![The Check step: required parameters are missing, the message is not shown yet](docs/img/crm-picker-empty.en.png)
+
+**As soon as a value is entered, the message is computed.** Here: the **Pro** plan, a 10 % discount, a validity of 15/12/2026 and a personal message. The subject becomes "Votre proposition **Pro** – KSGA-TEST O1" and the body says "dans la formule **Pro**": the value entered on the left is exactly the one written in the message on the right.
+
+![The Pro plan: the parameter appears in the subject and in the text](docs/img/crm-picker-pro.en.png)
+
+**Changing the value changes the message.** Switching the plan to **Premium**, the subject and the text update with no other action:
+
+![The Premium plan: the preview recomputes right away](docs/img/crm-picker-premium.en.png)
+
+Once everything is filled in, the bottom bar goes from "To continue: … is required" to "A draft is created and opened. Nothing is sent.", and **Create the email** becomes active. The draft contains the message as seen in the preview.
+
+The same entry exists in the editor, in the Test tab (see 4.8): the author sees exactly what the user will see, without creating an email.
+
+### 5.6 The entry rules
+
+The user sees each field's rules in advance, then the entry errors: value out of bounds, forbidden date, empty required field. As long as a rule is not met, the message is not shown and creation is blocked: an email is never created with an invalid value.
+
+### 5.7 The Lookup parameter
+
+A Lookup parameter makes the user **choose a record**: for example an invited colleague or a sponsor contact. You set the list of records offered, a **view** that filters them (empty: all) and the **maximum number** offered (50 by default). The chosen record behaves like the main record: in the Data tree it has its own fields and relationships, and you can insert its name or one of its fields.
+
+### 5.8 The four shipped templates with parameters
 
 | Template | Parameters |
 | --- | --- |
-| Opportunité – Proposition personnalisée | Plan (choice, required), discount in % (decimal from 0 to 30), valid until (date after today, required), personal message (4-line text) |
-| Contact – Invitation à un événement | Event name (text), date and time (from today), place (choice), number of seats (integer from 1 to 10), guest colleague (contact lookup with job title and email) |
-| Compte – Compte rendu de réunion | Meeting date (up to today), summary (6-line text), budget discussed (money from 0 to 1,000,000), sponsor contact (contact lookup), next step (text) |
-| Opportunité – Relance personnalisée | Tone of the message (cordial or firm), reply wanted before (date after today), call-back phone, link to the proposal (web address) |
+| Opportunité – Proposition personnalisée | Formule (choice, required), discount in % (decimal from 0 to 30), valid until (date after today, required), personal message (4-line text) |
+| Contact – Invitation à un événement | Event name (text), date and time (from today), place (choice), number of seats (integer from 1 to 10), invited colleague (contact lookup with job title and email) |
+| Compte – Compte rendu de réunion | Meeting date (up to today), summary (6-line text), budget discussed (amount from 0 to 1,000,000), sponsor contact (contact lookup), next step (text) |
+| Opportunité – Relance personnalisée | Message tone (friendly or firm), answer wanted before (date after today), callback phone, link to the proposal (web address) |
 
-## 7. A template's mode
+## 6. A template's mode
 
-The mode, set on the template, decides what a click does in the picker.
+The mode, set on the template, decides what the click does in the picker.
 
 | Mode | What the user sees |
 | --- | --- |
-| **Create** | A click on the card creates the draft and opens it right away. If parameters need filling in, the Check step is shown first |
+| **Create** | A click on the card creates the draft and opens it right away. If there are parameters to fill in, the Check step is shown first |
 | **Check and create** (default) | The Check step: parameters, preview and recipients. The Create the email button creates then opens the draft |
-| **Check, create and send** | Same Check step, then two buttons: Create the draft only and Create and send. Sending asks for confirmation: "Send now to n recipient(s)" and **Yes, send** |
+| **Check, create and send** | The same Check step, then two buttons: Create the draft only and Create and send. Sending asks for a confirmation: "Send now to n recipient(s)" and **Yes, send** |
 
 For the sending mode:
 
 - if sending is not allowed in Settings (see 9), only the draft is created and the picker says so;
-- with no recipient, sending is impossible;
-- if sending fails, the draft remains created and the error message is shown;
+- without a recipient, sending is impossible;
+- if sending fails, the draft stays created and the error message is shown;
 - at the end, the Done screen announces "Email sent" or "Draft created" with Open the email and Close.
 
-## 8. The picker
+## 7. The "Email template" button
 
-The picker opens from the Email template button of the command bar. It receives the table and the record on screen; nothing is hard-coded for a table.
+A button is a **command bar action** of a record, for an app (here Sales Hub). It opens the picker on the displayed record. Only record types that have templates are offered. Buttons are managed from **Settings**, in the "Email template buttons" section: list (icon, record, app, categories), Edit, Remove and Add a button.
 
-1. **Choose**: a grid of cards (name, description, categories, mode badge) for the table's active templates, with search on name and description, and filtering by category. If the button imposes categories, they show at the top and only templates that carry one are offered. If only one is left, it is preselected, but nothing is created before a click.
-2. **Check**: the template and its parameters on the left, the preview on the right with To, Cc, Bcc and Subject. The preview is recomputed at every input. The bottom bar says what is going to happen.
-3. **Done**: the result and the opening of the email.
+![The list of buttons in Settings](docs/img/crm-buttons.en.png)
 
-![The picker on an opportunity: the table's templates](docs/img/et-selector.en.png)
+Each button has its label and its categories: the "Customer outreach" button only offers templates of the Client category, "Internal email" those of the Interne category, "Email template" every template. The same record type can therefore carry several buttons, as seen in an opportunity's command bar (part 1).
 
-A template with parameters opens on the Check step, where the rules show under each field:
+### 7.1 Creating a button
 
-![Check step of a template with parameters, with the message preview](docs/img/et-check.en.png)
+The add window follows four steps:
 
-**What is created.** According to Settings (see 9): a Dynamics email activity as a **draft**, linked to the record (the "Regarding" field), with the user as sender and the recipients resolved; or an **Outlook draft**. The Dynamics draft opens and the picker closes.
+1. **Record and app**: the record types that have templates, with their count; the app whose bar is concerned.
+2. **Look**: label, **tooltip title and subtitle** (shown on hover; empty title: the label), categories (free typing or chips taken from the record's templates, empty: all), **icon**.
+3. **Position**: the form's real command bar is shown. You **drag the orange button** to the desired place, or use the arrows.
+4. **Access rule** (optional): see 7.3.
 
-![The draft created in Dynamics](docs/img/et-draft.en.png)
+![The button edit window: label, categories, tooltip and icon](docs/img/crm-button-dialog.en.png)
 
-## 9. Settings
+![The add button window, with the real command bar](docs/img/et-dialog.en.png)
 
-The Settings entry of the Éditeur KSGA app is the only place where the product is configured. The values are Dataverse environment variables (see 12).
+**Icons.** Three options: the solution's gallery of 22 icons, an **image web resource** (SVG or PNG) of the organization, or the **import of an SVG file** (200 KB at most).
 
-![The Settings screen](docs/img/et-settings.en.png)
+### 7.2 Editing and removing
 
-| Setting | Effect |
-| --- | --- |
-| **Where to create the email** | CRM email (draft email activity, the default), Outlook draft, or Both, the user chooses. With "Both", direct creation of a Create-mode template is disabled |
-| **Microsoft sign-in** | Single sign-on (default) or sign-in window. This choice concerns the connection to Microsoft Graph, not the destination |
-| **Application ID and tenant** | The Microsoft Entra app used for Outlook drafts (see 10) |
-| **Allow sending** | Master switch, **off by default**. Off, templates in a sending mode only create the draft |
-| **Test the connection** | Three checks: app filled in, Microsoft sign-in, Outlook mailbox reachable (right to write drafts) |
+**Edit** reopens the window: the record and the app are fixed; label, tooltip, categories, icon, position and rule can change. The forced template and the parameters provided by the button are kept. **Remove** deletes the button.
 
-Leave sending off in development and test environments.
+### 7.3 The access rule
 
-## 10. Outlook draft (Microsoft Graph)
+A modern button cannot be hidden or greyed out: it always stays visible. The rule is therefore evaluated **on click**, by a JavaScript function you write: it returns `true` if the template can be opened, otherwise an **error text** shown to the user.
 
-The Outlook draft is created straight in the user's mailbox, through Microsoft Graph. It needs an app registration in Microsoft Entra, done once:
+1. Write a function in a JavaScript web resource, with the form context as argument.
+2. Choose it in the window (web resource, then the function's full name).
+3. The function returns `true` (the picker opens) or a text (the error shown to the user, the picker does not open).
 
-1. In the Microsoft Entra portal, App registrations, New registration, accounts in this directory, **Single-page application (SPA)** platform.
-2. Add as redirect URI the address shown in Settings: `<organization>/WebResources/ksga_EmailTemplateAuth.html`.
-3. API permissions, Microsoft Graph, **delegated**: `Mail.ReadWrite` and `User.Read`. Grant consent for the organization.
-4. Copy the **application (client) ID** into Settings, with the tenant (`organizations` by default for any work account), save, then test the connection.
-
-The draft opens in Outlook on the web. Base64 images become inline attachments. This draft lives in the Outlook mailbox: it is not a Dynamics email activity and has no "Regarding".
-
-**Sign-in.** With single sign-on, the editor uses the cached token, then a silent sign-in with the Microsoft session Dynamics already holds, and only opens a window if Microsoft requires it. If user consent is forbidden in the tenant, an administrator must grant it once. If third-party cookies are blocked, sign-in goes through the window.
-
-## 11. The "Email template" buttons
-
-A button is a **command bar action** of a table, for an app. It opens the picker on the record on screen. Only tables that have templates are offered. Buttons are managed from Settings, last section: list (icon, table, app, categories, rule), Edit, Remove and Add a button.
-
-![The button in an opportunity's command bar](docs/img/et-bar.en.png)
-
-### 11.1 Create a button
-
-The add window has four steps:
-
-1. **Table and app**: the tables that have templates, with their count; the model-driven app whose bar is concerned.
-2. **Appearance**: label, **tooltip title and subtitle** (shown on hover; empty title: the label), categories (free input or chips drawn from the table's templates, empty: all), **icon**.
-3. **Position**: the form's real command bar is displayed. You **drag the orange button** to the place you want, or use the arrows. An order number is computed; if no integer separates the neighbors, the contiguous run of Email template buttons is renumbered (never Dynamics' own commands).
-4. **Access rule** (optional): see 11.3.
-
-![The add-a-button window, with the real command bar](docs/img/et-dialog.en.png)
-
-**Icons.** Three options: the gallery of 22 icons shipped with the solution, an **image web resource** (SVG or PNG) of the organization, or an **imported SVG file** (200 KB at most, with no `<script>`, `<foreignObject>`, `<iframe>`, `javascript:` or `on…=` attribute), saved as a web resource of the default solution.
-
-### 11.2 Edit and remove
-
-**Edit** reopens the window: table and app are fixed; label, tooltip, categories, icon, position and rule can change. The forced template and the parameters supplied by the button are kept. **Remove** deletes the button.
-
-### 11.3 The access rule
-
-A modern button cannot be hidden or grayed out by a JavaScript rule. The rule is therefore evaluated **on click**: the button stays visible.
-
-1. Write a function in a JavaScript web resource, taking the form context as its argument.
-2. Choose it in the window (web resource, then the full function name).
-3. The function returns `true` (the picker opens), `false` (an "unavailable" message) or a text (shown to the user).
-
-Function template offered by the window:
+Function model offered by the window:
 
 ```javascript
 var Rules = Rules || {};
@@ -387,70 +355,97 @@ Rules.canOpen = function (formContext) {
 };
 ```
 
-### 11.4 Publishing and reloading
+### 7.4 Publishing and reloading
 
-Each creation, edit or removal is **published**: allow **1 to 2 minutes**, during which the buttons do not show. You then need to **reload the app** with Ctrl+F5: browsers and the app cache keep the old bar.
+Each creation, edit or removal is **published**: allow **1 to 2 minutes**, during which the buttons do not appear. Then **reload the app** with Ctrl+F5: browsers and the app cache keep the old bar.
 
-### 11.5 Calling the picker another way
+### 7.5 Calling the picker from your own code
 
-The `ksga_EmailTemplateSelector.js` web resource exposes two entry points, useful for a classic ribbon button or a custom page:
+To write your own rules (a custom button, a form script…), call the picker's function directly: just pass it the record's information.
 
-| Function | Use |
+```javascript
+Ksga.EmailTemplate.Selector.open({
+    entity: "opportunity",
+    id: formContext.data.entity.getId(),
+    categories: ["Client"],
+    params: { discount: "10" }
+});
+```
+
+| Information | Role |
 | --- | --- |
-| `Ksga.EmailTemplate.Selector.open({ entity, id, categories, templateId, params })` | From any context |
-| `Ksga.EmailTemplate.Selector.openFromForm(PrimaryControl, categories, templateId, paramsJson, ruleWebResource, ruleFunction)` | Function of a form button |
+| `entity` | The record type (required): `contact`, `account`, `opportunity`… |
+| `id` | The record's identifier (required) |
+| `categories` | Optional: only offers templates carrying one of these categories |
+| `templateId` | Optional: forces a template, the list is skipped |
+| `params` | Optional: parameter values already filled in, by parameter key (see 5.2); the user no longer enters them |
 
-`categories` is a list separated by `\|`, `templateId` forces a template (the list is skipped) and `paramsJson` is a JSON object of prefilled parameter values; a value `@column` is read from the form, for example `{"partner":"@parentaccountid","discount":"10"}`.
+For a form button, `Ksga.EmailTemplate.Selector.openFromForm(PrimaryControl, categories, templateId, paramsJson)` takes the form's record: `categories` is a text separated by `|` (`"Client|Offre"`), and `paramsJson` a text like `{"discount":"10","partner":"@parentaccountid"}` where a `@column` value is read from the displayed record. The `ksga_EmailTemplateSelector.js` web resource must be loaded on the page.
 
-## 12. Environment variables
+## 8. Creating an email from a record
 
-The five settings are environment variables: they follow the solution, can be set at import and are changed in Settings.
+The picker opens from the Email template button in the command bar. It receives the displayed record; nothing is hard-coded for a record type.
 
-| Variable | Role | Values | Default |
-| --- | --- | --- | --- |
-| `ksga_Delivery` | Where to create the email | `crm`, `graph`, `both` | `crm` |
-| `ksga_GraphSignIn` | Connection to Microsoft Graph | `sso`, `popup` | `sso` |
-| `ksga_GraphClientId` | Microsoft Entra application ID | A GUID | Empty |
-| `ksga_GraphTenantId` | Microsoft Entra tenant | A tenant ID or `organizations` | `organizations` |
-| `ksga_AllowSend` | Allow sending | Yes / no | No |
+1. **Choose**: a grid of cards (name, description, categories, mode badge) for the record's active templates, with a search on name and description and a filter by categories. If the button imposes categories, only templates carrying one are offered. If only one is left, it is preselected, but nothing is created before a click. Each card's badge recalls the mode: "Creates the email", "Preview, then create", "Preview, create and send".
+2. **Check**: the template and its parameters on the left, the preview on the right with To, Cc, Bcc and Subject. The preview recomputes on every entry (see 5.5). The bottom bar says what is going to happen.
+3. **Done**: the result and the opening of the email.
 
-They are set in the Settings screen, or in Power Apps, Solutions, Environment variables. Environment variables used in a **message** are a different matter: they are chosen in the Data tree (see 5.2).
+![The picker on an opportunity: the record's templates](docs/img/et-selector.en.png)
 
-## 13. Limits and troubleshooting
+![The Check step of a template with parameters, with the message preview](docs/img/et-check.en.png)
 
-| Observation | Explanation and remedy |
+**What is created.** According to the settings (see 9): a Dynamics email activity as a **draft**, linked to the record ("Regarding" field), with the user as sender and the recipients resolved; or an **Outlook draft**. The Dynamics draft opens and the picker closes.
+
+![The draft created in Dynamics](docs/img/et-draft.en.png)
+
+## 9. The app settings (Settings)
+
+The **Settings** entry of the Éditeur KSGA app (the screen is titled "Parameters") is the solution's single place for settings. These settings apply to every template and are not to be confused with a template's parameters (part 5).
+
+![The Settings screen: where to create the email](docs/img/crm-settings.en.png)
+
+| Setting | Effect |
 | --- | --- |
-| The button does not appear | Publishing takes 1 to 2 minutes, then you must reload with Ctrl+F5. After a change, browser caches can delay the result |
-| The button is neither hidden nor grayed out | A modern button does not allow it with a JavaScript rule: the rule is evaluated on click |
-| Images do not show in Outlook for Windows | Base64 images do not display there: use an https address |
-| No email is sent | Sending is off by default (see 9), and the template's mode must be Check, create and send |
-| "No recipient" | The address data is empty for this record: fill in the record, or add a fixed recipient |
-| The draft refuses a recipient | The organization may refuse sending to an unresolved recipient: the address is linked to a contact, user, lead or account when possible |
-| Cannot add a button | Creating a button requires the right to customize, and the table must have at least one template |
-| The picker lists nothing | No active template on this table, or none carries the button's category |
-| The template is refused on save | The JSON exceeds 1,048,576 characters: shrink or replace the base64 images |
-| A value is missing in the preview | A template field missing from the table is ignored and flagged in the remarks |
-| Outlook sign-in fails | Check the Entra app (SPA type, redirect URI, delegated permissions) and consent; with third-party cookies blocked, use the sign-in window |
+| **Where to create the email** | CRM email (draft email activity, default), Outlook draft, or Both, the user chooses. With "Both", direct creation of a template in Create mode is disabled |
+| **Microsoft sign-in** | Single sign-on (default) or sign-in window. This choice concerns the Microsoft Graph connection, not the destination |
+| **Application ID and tenant** | The Microsoft Entra app used for Outlook drafts (see 10) |
+| **Allow sending** | General switch, **off by default**. Off, templates in a sending mode only create the draft |
+| **Test the connection** | Three checks: app filled in, Microsoft sign-in, Outlook mailbox reachable (right to write drafts) |
 
-## 14. Guided examples
+Leave sending off in development and test environments. Lower down in the screen, the "Email template buttons" section manages the buttons (part 7).
 
-The three examples follow the demo: a shipped template, a fictional record and the message computed by the editor's engine. The addresses are fictional.
+## 10. Outlook draft (Microsoft Graph)
 
-### 14.1 Contact: after a phone call
+The Outlook draft is created directly in the user's mailbox, through Microsoft Graph. It needs an app registration in Microsoft Entra, done once:
 
-**Template.** Contact – Suite à notre échange téléphonique (categories Client and Suivi, mode Check and create): a call summary with a table of fixed actions, a **dynamic table** of the contact's open tasks (filter on the open state, sort by due date) and If / Else if / Else conditions that choose the call-back channel from the known contact details (mobile, landline or none).
+1. In the Microsoft Entra portal, App registrations, New registration, accounts in this directory, **Single-page application (SPA)** platform.
+2. Add as redirect URI the address shown in Settings.
+3. API permissions, Microsoft Graph, **delegated**: `Mail.ReadWrite` and `User.Read`. Grant admin consent for the organization.
+4. Copy the **application (client) ID** into Settings, with the tenant (`organizations` by default for any work account), save, then test the connection.
 
-**Data.** Contact Heriberto Nathan, sales director at Fabrikam, Inc., with a landline and a mobile; two open tasks and one completed task. The signed-in user is Camille Durand.
+The draft opens in Outlook on the web. Images become inline attachments there. This draft is in the Outlook mailbox: it is not a Dynamics email activity and has no "Regarding".
+
+**Sign-in.** With single sign-on, the editor uses the cached token, then a silent sign-in with Dynamics' Microsoft session, and opens a window only if Microsoft requires it. If user consent is forbidden in the tenant, an administrator must grant it once. If third-party cookies are blocked, sign-in goes through the window.
+
+## 11. Guided examples
+
+The first three examples come from the demo: a shipped template, a fictional record and the message computed by the editor's engine. Addresses are fictional.
+
+### 11.1 Contact: after a phone call
+
+**Template.** Contact – Suite à notre échange téléphonique (categories Client and Suivi, mode Check and create): a call summary with a table of fixed actions, a **dynamic table** of the contact's open tasks (filter on the open state, sort by due date) and If / Else if / Else conditions that choose the way to call back according to the known contact details (mobile, landline or none).
+
+**Data.** Contact Heriberto Nathan, sales director at Fabrikam, Inc., with a landline and a mobile; two open tasks and one finished task. The signed-in user is Camille Durand.
 
 **Result.**
 
 - To: `heriberto.nathan@fabrikam.example`; Cc: the owner; subject: "Suite à notre échange – Heriberto Nathan".
-- The task table only shows the two open tasks, sorted by due date, with formatted date, priority and status.
-- Since the contact has a mobile, the condition writes "Je vous rappelle sur votre mobile (+33 6 11 22 33 44)"; for a contact with neither mobile nor phone, the Else branch asks them to reply with a number.
+- The task table only shows the two open tasks, sorted by due date, with date, priority and status formatted.
+- Since the contact has a mobile, the condition writes "Je vous rappelle sur votre mobile (+33 6 11 22 33 44)"; for a contact with no mobile or phone, the Else branch asks to share a number by replying to the message.
 
-![The picker on a contact: preview of the computed message](docs/img/et-ex1.en.png)
+![The picker on a contact: computed message preview](docs/img/et-ex1.en.png)
 
-### 14.2 Account: quarterly review
+### 11.2 Account: quarterly review
 
 **Template.** Compte – Revue trimestrielle des opportunités (Client and Suivi): key figures, opportunities **grouped by status** with subtotals and a grand total, open support requests grouped by priority, and a paragraph that depends on revenue.
 
@@ -459,28 +454,28 @@ The three examples follow the demo: a shipped template, a fictional record and t
 **Result.**
 
 - Subject: "Revue trimestrielle – Fabrikam, Inc."; recipient: the primary contact.
-- The project table shows the "Gagnée" group (€9,000), the "En cours" group (subtotal €50,500) and the **grand total of €59,500**, amounts and dates in the template's formats.
+- The project table shows the "Won" group (€9,000), the "In progress" group (subtotal €50,500) and the **grand total of €59,500**, amounts and dates in the template's formats.
 - Open requests are grouped by priority (High, then Normal); the resolved request is filtered out.
-- From €1,000,000 of revenue, the condition adds a half-yearly steering committee (Trey Research, with €2,400,000, gets it too); below that, the paragraph disappears.
+- From €1,000,000 of revenue, the condition adds a biannual steering committee (Trey Research, with €2,400,000, gets it too); below that, this paragraph disappears.
 
 ![The picker on an account: grouped opportunities and grand total](docs/img/et-ex2.en.png)
 
-### 14.3 Opportunity: personalized proposal (parameters)
+### 11.3 Opportunity: personalized proposal (parameters)
 
-**Template.** Opportunité – Proposition personnalisée (Client and Offre): four parameters asked from the user, used in the text and in conditions on the chosen plan.
+**Template.** Opportunité – Proposition personnalisée (Client and Offre): four parameters asked from the user, used in the subject, in the text and in conditions on the chosen plan (see part 5).
 
-**Data and values.** Opportunity "10 Airpot XL Coffee Makers for Alpine Ski House" (€54,000, closing on 29/01/2027). The user chooses the **Pro** plan, a discount of **10** (between 0 and 30), validity until 31/12/2026 (after today) and a personal message.
+**Data and values.** Opportunity "10 Airpot XL Coffee Makers for Alpine Ski House" (€54,000, closing 29/01/2027). The user chooses the **Pro** plan, a discount of **10** (between 0 and 30), a validity on 31/12/2026 (after today) and a personal message.
 
 **Result.**
 
 - Subject: "Votre proposition Pro – 10 Airpot XL Coffee Makers for Alpine Ski House"; To: the opportunity's contact.
-- The personal message appears under the plan only if it is filled in (`param.message` not empty).
-- The "Remise accordée: 10.0 %" block only appears if a discount is entered; the plan's description comes from a condition on `param.offer`.
-- A dynamic link button, "Valider la proposition", closes the message.
+- The personal message appears under the plan only if it is filled in.
+- The "Remise accordée : 10,0 %" block only appears if a discount is entered; the plan's description comes from a condition on the chosen plan.
+- A dynamic link button "Valider la proposition" closes the message.
 
 ![The picker on an opportunity: prefilled parameters and preview](docs/img/et-ex3.en.png)
 
-### 14.4 Contact: webinar invitation
+### 11.4 Contact: webinar invitation
 
 **Template.** Contact – Invitation à notre prochain webinaire (Client and Marketing): a message background, a banner, figure cards (date, time, duration), a four-step agenda, a registration button and a legal notice; a condition adapts one sentence to the contact's job title.
 
@@ -488,7 +483,7 @@ The three examples follow the demo: a shipped template, a fictional record and t
 
 ![Webinar invitation: banner, cards and agenda](docs/img/et-res1.en.png)
 
-### 14.5 Account: contract renewal
+### 11.5 Account: contract renewal
 
 **Template.** Compte – Renouvellement de contrat (Client and Relance): a header band, a **fixed three-option comparison** whose rows each carry an action button, and a dynamic table of ongoing projects, present only if the account has some (the "has at least one row" condition).
 
@@ -496,7 +491,7 @@ The three examples follow the demo: a shipped template, a fictional record and t
 
 ![Renewal: three options with buttons and ongoing projects](docs/img/et-res2.en.png)
 
-### 14.6 Opportunity: closing a lost deal
+### 11.6 Opportunity: closing a lost deal
 
 **Template.** Opportunité – Clôture : affaire perdue (Client and Suivi): a courteous message, a **one-click survey** (one button per reason) and a tone that depends on what was at stake.
 
@@ -505,3 +500,29 @@ The three examples follow the demo: a shipped template, a fictional record and t
 ![Lost deal: one-click survey](docs/img/et-res3.en.png)
 
 The bottom of the demo page shows the result of every shipped template, for the chosen record.
+
+## 12. Good to know
+
+### Outlook compatibility
+
+Mail clients only display part of the formatting: the editor writes only what they accept. What degrades cleanly: rounded corners (square in Outlook for Windows), letter case and letter spacing depending on the version. Images pasted into the message do not show in Outlook for Windows: use a hosted image (https address) instead.
+
+### Interface language
+
+The interface of the editor, the picker and the Settings exists in **English, French, Spanish, Portuguese and Italian**. By default it follows the user's language in Dynamics (any other language gives English). The language selector in the top bar remembers the choice. The content of emails is never translated.
+
+### Limits and troubleshooting
+
+| Finding | Explanation and remedy |
+| --- | --- |
+| The button does not appear | Publishing takes 1 to 2 minutes, then reload with Ctrl+F5. After a change, browser caches can delay the change |
+| The button is neither hidden nor greyed out | A modern button does not allow it with an access rule: the rule is evaluated on click |
+| No email is sent | Sending is off by default (see 9), and the template's mode must be Check, create and send |
+| "No recipient" | The address is empty for this record: fill in the record, or add a fixed recipient |
+| The draft refuses a recipient | The organization may refuse sending to an unrecognized recipient: the address is attached to a contact, user, lead or account when possible |
+| Cannot add a button | Creating a button needs the customize right, and the record must have at least one template |
+| The picker lists nothing | No active template for this record, or none carries the button's category |
+| The message is not shown, "To show the message: … is required" | A required parameter is not filled in or does not respect its rule (see 5.5) |
+| The template is refused at save | It is too large: reduce or replace images |
+| A value is missing in the preview | A template field missing from the record is ignored and flagged in the notes |
+| Outlook sign-in fails | Check the Entra app (SPA type, redirect URI, delegated permissions) and consent; with third-party cookies blocked, use the sign-in window |

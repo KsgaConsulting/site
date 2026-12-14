@@ -8,7 +8,7 @@ Email Templates lets you write a standard message **once**, then create it **in 
 
 Three people take part, each at their own moment:
 
-1. **The author writes a template** in the "Éditeur KSGA" app: the text, the record data to insert, the conditions, the tables, the values to ask for (the parameters).
+1. **The author writes a template** in the "KSGA Email Templates" app: the text, the record data to insert, the conditions, the tables, the values to ask for (the parameters).
 2. **The administrator adds an "Email template" button** to the command bar of the relevant records, from the Settings screen.
 3. **The user clicks the button**, picks a template, fills in the parameters if there are any, checks the preview, then creates the email draft.
 
@@ -37,12 +37,12 @@ The solution is named `KsgaEmailTemplate` (version 1.0.0.0, publisher KSGA Consu
 2. Fill in the starting settings if the wizard offers them. The default values are fine for a first try (see 9).
 3. Finish the import, then **reload the app** (Ctrl+F5). After an import, the app may show the old form for one or two openings, until the cache refreshes.
 
-The import adds the **Éditeur KSGA** app, with two menu entries: **Email templates** (the list of templates) and **Settings** (the settings and the buttons).
+The import adds the **KSGA Email Templates** app, with two menu entries: **Email templates** (the list of templates) and **Settings** (the settings and the buttons).
 
 | Who | Right needed |
 | --- | --- |
 | User who creates emails from a record | Read templates and their parameters, and create emails (activities) |
-| Template author | Create, edit and delete templates and parameters, and access the Éditeur KSGA app |
+| Template author | Create, edit and delete templates and parameters, and access the KSGA Email Templates app |
 | Button administrator | The right to customize: a button is an app action (see 7) |
 
 The solution ships no security role: these rights are granted like for any Dynamics data.
@@ -53,7 +53,7 @@ The demo's sample templates are not included: each organization writes its own.
 
 ### 3.1 The form
 
-In the Éditeur KSGA app, open **Email templates**: the list shows every template, here those of a test environment.
+In the KSGA Email Templates app, open **Email templates**: the list shows every template, here those of a test environment.
 
 ![The list of templates](docs/img/crm-list.en.png)
 
@@ -400,7 +400,7 @@ The picker opens from the Email template button in the command bar. It receives 
 
 ## 9. The app settings (Settings)
 
-The **Settings** entry of the Éditeur KSGA app (the screen is titled "Parameters") is the solution's single place for settings. These settings apply to every template and are not to be confused with a template's parameters (part 5).
+The **Settings** entry of the KSGA Email Templates app (the screen is titled "Parameters") is the solution's single place for settings. These settings apply to every template and are not to be confused with a template's parameters (part 5).
 
 ![The Settings screen: where to create the email](docs/img/crm-settings.en.png)
 
@@ -427,7 +427,54 @@ The draft opens in Outlook on the web. Images become inline attachments there. T
 
 **Sign-in.** With single sign-on, the editor uses the cached token, then a silent sign-in with Dynamics' Microsoft session, and opens a window only if Microsoft requires it. If user consent is forbidden in the tenant, an administrator must grant it once. If third-party cookies are blocked, sign-in goes through the window.
 
-## 11. Guided examples
+## 11. Copying templates from one environment to another
+
+Did you build your templates in a development environment and want them in test or production? Instead of recreating everything by hand, copy them: the application exports the templates (with their parameters) to a file, which you import into the other environment.
+
+### Export
+
+1. In the **Email Templates** list, select one or more templates. The **Export** button appears in the command bar.
+
+![List with the Export button](docs/img/crm-transfer-list-export.en.png)
+
+2. A window opens on the **Export** tab. Your templates are already ticked; adjust the selection if needed.
+3. Click **Copy** or **Download** to get the file.
+
+![Export tab](docs/img/crm-transfer-export.en.png)
+
+### Import
+
+1. Sign in to the destination environment. In the **Email Templates** list, select nothing: the **Import** button appears.
+
+![List with the Import button](docs/img/crm-transfer-list-import.en.png)
+
+2. Choose the file, then click **Analyze**. **Nothing is written at this stage**: the application compares the file with the environment and tells you, for each template and parameter:
+
+| Result | Meaning |
+|---|---|
+| **Create** | The template does not exist in this environment yet. |
+| **Update** | It already exists; the items that change are listed. |
+| **Identical** | Nothing to do. |
+| **Error** | This template will not be imported (for example, its table does not exist in this environment). |
+
+**Warnings** point out something missing from the environment (a field, a relation, an environment variable, a view). The template is still imported, but check it in the editor afterwards.
+
+![Analysis before import](docs/img/crm-transfer-analysis.en.png)
+
+3. Tick the confirmation box, which names the destination environment, then click **Import**.
+4. The log details each step (templates, parameters, active or inactive state). Use **Copy the log** to keep it.
+
+![Import log](docs/img/crm-transfer-log.en.png)
+
+### Good to know
+
+- Importing the same file again simply updates the templates: no duplicates.
+- The import **never deletes** anything: a template or parameter missing from the file stays in place.
+- A template in error is skipped; the others are imported normally.
+- The template's table must exist in the destination environment, and you need the right to create and edit templates.
+- The **Export** and **Import** tabs are reachable from both buttons, whichever page you start from.
+
+## 12. Guided examples
 
 The first three examples come from the demo: a shipped template, a fictional record and the message computed by the editor's engine. Addresses are fictional.
 
@@ -501,7 +548,7 @@ The first three examples come from the demo: a shipped template, a fictional rec
 
 The bottom of the demo page shows the result of every shipped template, for the chosen record.
 
-## 12. Good to know
+## 13. Good to know
 
 ### Outlook compatibility
 

@@ -8,7 +8,7 @@ Email Templates permet d'écrire **une fois** un message type, puis de le créer
 
 Trois personnes interviennent, chacune à son moment :
 
-1. **L'auteur écrit un template** dans l'application « Éditeur KSGA » : le texte, les données de la fiche à insérer, les conditions, les tableaux, les valeurs à demander (les paramètres).
+1. **L'auteur écrit un template** dans l'application « KSGA Email Templates » : le texte, les données de la fiche à insérer, les conditions, les tableaux, les valeurs à demander (les paramètres).
 2. **L'administrateur pose un bouton « Email template »** dans la barre de commandes des fiches concernées, depuis l'écran Settings.
 3. **L'utilisateur clique sur le bouton**, choisit un template, renseigne les paramètres s'il y en a, vérifie l'aperçu, puis crée le brouillon de l'e-mail.
 
@@ -37,12 +37,12 @@ La solution se nomme `KsgaEmailTemplate` (version 1.0.0.0, éditeur KSGA Consult
 2. Renseigner, si l'assistant les propose, les réglages de départ. Les valeurs par défaut conviennent pour un premier essai (voir 9).
 3. Terminer l'import, puis **recharger l'application** (Ctrl+F5). Après un import, l'application peut afficher l'ancien formulaire une ou deux ouvertures, le temps que le cache se renouvelle.
 
-L'import ajoute l'application **Éditeur KSGA**, avec deux entrées de menu : **Email templates** (la liste des templates) et **Settings** (les réglages et les boutons).
+L'import ajoute l'application **KSGA Email Templates**, avec deux entrées de menu : **Email templates** (la liste des templates) et **Settings** (les réglages et les boutons).
 
 | Qui | Droit nécessaire |
 | --- | --- |
 | Utilisateur qui crée des e-mails depuis une fiche | Lire les templates et leurs paramètres, et créer des e-mails (activités) |
-| Auteur de templates | Créer, modifier et supprimer des templates et des paramètres, et accéder à l'application Éditeur KSGA |
+| Auteur de templates | Créer, modifier et supprimer des templates et des paramètres, et accéder à l'application KSGA Email Templates |
 | Administrateur des boutons | Le droit de personnaliser : un bouton est une action d'application (voir 7) |
 
 La solution ne livre pas de rôle de sécurité : ces droits se donnent comme pour n'importe quelle donnée Dynamics.
@@ -53,7 +53,7 @@ Les templates d'exemple de la démo ne sont pas inclus : chaque organisation éc
 
 ### 3.1 Le formulaire
 
-Dans l'application Éditeur KSGA, ouvrir **Email templates** : la liste montre tous les templates, ici ceux d'un environnement de test.
+Dans l'application KSGA Email Templates, ouvrir **Email templates** : la liste montre tous les templates, ici ceux d'un environnement de test.
 
 ![La liste des templates](docs/img/crm-list.fr.png)
 
@@ -400,7 +400,7 @@ Le sélecteur s'ouvre depuis le bouton Email template de la barre de commandes. 
 
 ## 9. Les réglages de l'application (Settings)
 
-L'entrée **Settings** de l'application Éditeur KSGA (l'écran s'intitule « Paramètres ») est l'unique emplacement de réglage de la solution. Ces réglages valent pour tous les templates et ne sont pas à confondre avec les paramètres d'un template (partie 5).
+L'entrée **Settings** de l'application KSGA Email Templates (l'écran s'intitule « Paramètres ») est l'unique emplacement de réglage de la solution. Ces réglages valent pour tous les templates et ne sont pas à confondre avec les paramètres d'un template (partie 5).
 
 ![L'écran Settings : où créer l'e-mail](docs/img/crm-settings.fr.png)
 
@@ -427,7 +427,54 @@ Le brouillon s'ouvre dans Outlook sur le web. Les images y deviennent des pièce
 
 **Connexion.** En authentification unique, l'éditeur utilise le jeton en cache, puis une connexion silencieuse avec la session Microsoft de Dynamics, et n'ouvre une fenêtre que si Microsoft l'exige. Si le consentement des utilisateurs est interdit dans le tenant, un administrateur doit l'accorder une fois. Si les cookies tiers sont bloqués, la connexion passe par la fenêtre.
 
-## 11. Exemples guidés
+## 11. Copier des templates d'un environnement à un autre
+
+Vous avez préparé vos templates dans un environnement de développement et vous voulez les retrouver en test ou en production ? Plutôt que de tout recréer à la main, copiez-les : l'application exporte les templates (avec leurs paramètres) dans un fichier, que vous importez dans l'autre environnement.
+
+### Exporter
+
+1. Dans la liste **Email Templates**, sélectionnez un ou plusieurs templates. Le bouton **Export** apparaît dans la barre de commandes.
+
+![Liste avec le bouton Export](docs/img/crm-transfer-list-export.fr.png)
+
+2. Une fenêtre s'ouvre sur l'onglet **Exporter**. Vos templates sont déjà cochés ; ajustez la sélection si besoin.
+3. Cliquez sur **Copier** ou **Télécharger** pour récupérer le fichier.
+
+![Onglet Exporter](docs/img/crm-transfer-export.fr.png)
+
+### Importer
+
+1. Connectez-vous à l'environnement de destination. Dans la liste **Email Templates**, ne sélectionnez rien : le bouton **Import** apparaît.
+
+![Liste avec le bouton Import](docs/img/crm-transfer-list-import.fr.png)
+
+2. Choisissez le fichier, puis cliquez sur **Analyser**. **Rien n'est écrit à cette étape** : l'application compare le fichier avec l'environnement et indique, pour chaque template et chaque paramètre :
+
+| Résultat | Signification |
+|---|---|
+| **Créer** | Le template n'existe pas encore dans cet environnement. |
+| **Modifier** | Il existe déjà ; les éléments qui changent sont listés. |
+| **Identique** | Rien à faire. |
+| **Erreur** | Ce template ne sera pas importé (par exemple, sa table n'existe pas dans cet environnement). |
+
+Les **avertissements** signalent un élément absent de l'environnement (un champ, une relation, une variable d'environnement, une vue). Le template est importé, mais vérifiez-le ensuite dans l'éditeur.
+
+![Analyse avant import](docs/img/crm-transfer-analysis.fr.png)
+
+3. Cochez la case de confirmation, qui rappelle l'environnement de destination, puis cliquez sur **Importer**.
+4. Le journal détaille chaque étape (templates, paramètres, état actif ou inactif). Utilisez **Copier le journal** pour le conserver.
+
+![Journal de l'import](docs/img/crm-transfer-log.fr.png)
+
+### Bon à savoir
+
+- Réimporter le même fichier met simplement à jour les templates : il n'y a pas de doublon.
+- L'import **ne supprime jamais** rien : un template ou un paramètre absent du fichier reste en place.
+- Un template en erreur est ignoré ; les autres sont importés normalement.
+- La table du template doit exister dans l'environnement de destination, et vous devez avoir le droit de créer et modifier des templates.
+- Les onglets **Exporter** et **Importer** sont accessibles depuis les deux boutons, quelle que soit la page d'où vous partez.
+
+## 12. Exemples guidés
 
 Les trois premiers exemples reprennent la démo : un template livré, une fiche fictive et le message calculé par le moteur de l'éditeur. Les adresses sont fictives.
 
@@ -501,7 +548,7 @@ Les trois premiers exemples reprennent la démo : un template livré, une fiche 
 
 Le bas de la page de démo présente le résultat de chacun des templates livrés, pour la fiche choisie.
 
-## 12. Bon à savoir
+## 13. Bon à savoir
 
 ### Compatibilité avec Outlook
 

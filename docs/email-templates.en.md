@@ -408,17 +408,19 @@ The **Settings** entry of the KSGA Email Templates app (the screen is titled "Pa
 
 | Setting | Effect |
 | --- | --- |
-| **Where to create the email** | CRM email (draft email activity, default), Outlook draft, or Both, the user chooses. With "Both", direct creation of a template in Create mode is disabled |
-| **Microsoft sign-in** | Single sign-on (default) or sign-in window. This choice concerns the Microsoft Graph connection, not the destination |
+| **Where to create the email** | CRM email (draft email activity, default), **Outlook link** (no sign-in to set up, see 10), Outlook draft, or Both (CRM and Outlook draft), the user chooses. With "Both" or "Outlook link", direct creation of a template in Create mode is disabled |
+| **Microsoft sign-in** | Single sign-on (default) or sign-in window. This choice concerns the Microsoft Graph connection, not the destination. Shown only for "Outlook draft" and "Both" |
 | **Application ID and tenant** | The Microsoft Entra app used for Outlook drafts (see 10) |
 | **Allow sending** | General switch, **off by default**. Off, templates in a sending mode only create the draft |
 | **Test the connection** | Three checks: app filled in, Microsoft sign-in, Outlook mailbox reachable (right to write drafts) |
 
 Leave sending off in development and test environments. Lower down in the screen, the "Email template buttons" section manages the buttons (part 7).
 
-## 10. Outlook draft (Microsoft Graph)
+## 10. Outlook: link or draft
 
-The Outlook draft is created directly in the user's mailbox, through Microsoft Graph. It needs an app registration in Microsoft Entra, done once:
+**Outlook link (the simplest).** The "Open in Outlook" button opens a new message in Outlook on the web (work account), already filled in with the recipients, subject and text. No Microsoft Entra registration, tenant or sign-in to set up: the user only needs to be signed in to Microsoft 365 and have an Exchange Online mailbox (a license that includes email). The text is passed as plain text: tables, colors, buttons and images are not carried over.
+
+**Outlook draft (Microsoft Graph).** The Outlook draft is created directly in the user's mailbox, through Microsoft Graph. It needs an app registration in Microsoft Entra, done once:
 
 1. In the Microsoft Entra portal, App registrations, New registration, accounts in this directory, **Single-page application (SPA)** platform.
 2. Add as redirect URI the address shown in Settings.

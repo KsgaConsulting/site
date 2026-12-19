@@ -408,17 +408,19 @@ L'entrée **Settings** de l'application KSGA Email Templates (l'écran s'intitul
 
 | Réglage | Effet |
 | --- | --- |
-| **Où créer l'e-mail** | E-mail du CRM (activité e-mail en brouillon, par défaut), Brouillon Outlook, ou Les deux au choix de l'utilisateur. Avec « Les deux », la création directe d'un template en mode Create est désactivée |
-| **Connexion Microsoft** | Authentification unique (par défaut) ou fenêtre de connexion. Ce choix concerne la connexion à Microsoft Graph, pas la destination |
+| **Où créer l'e-mail** | E-mail du CRM (activité e-mail en brouillon, par défaut), **Lien Outlook** (aucune connexion à configurer, voir 10), Brouillon Outlook, ou Les deux (CRM et brouillon Outlook) au choix de l'utilisateur. Avec « Les deux » ou « Lien Outlook », la création directe d'un template en mode Create est désactivée |
+| **Connexion Microsoft** | Authentification unique (par défaut) ou fenêtre de connexion. Ce choix concerne la connexion à Microsoft Graph, pas la destination. Affiché seulement pour « Brouillon Outlook » et « Les deux » |
 | **Identifiant de l'application et tenant** | L'application Microsoft Entra utilisée pour les brouillons Outlook (voir 10) |
 | **Autoriser l'envoi** | Interrupteur général, **désactivé par défaut**. Désactivé, les templates en mode envoi ne créent que le brouillon |
 | **Tester la connexion** | Trois contrôles : application renseignée, connexion Microsoft, boîte Outlook accessible (droit d'écrire des brouillons) |
 
 Laisser l'envoi désactivé dans les environnements de développement et de test. Plus bas dans l'écran, la section « Boutons Email template » gère les boutons (partie 7).
 
-## 10. Brouillon Outlook (Microsoft Graph)
+## 10. Outlook : lien ou brouillon
 
-Le brouillon Outlook se crée directement dans la boîte de l'utilisateur, par Microsoft Graph. Il demande une inscription d'application dans Microsoft Entra, à faire une seule fois :
+**Lien Outlook (le plus simple).** Le bouton « Ouvrir dans Outlook » ouvre un nouveau message dans Outlook sur le web (compte professionnel), déjà rempli avec les destinataires, l'objet et le texte. Aucune inscription Microsoft Entra, aucun tenant, aucune connexion à configurer : l'utilisateur doit simplement être connecté à Microsoft 365 et avoir une boîte aux lettres Exchange Online (une licence qui inclut la messagerie). Le texte est envoyé en texte brut : les tableaux, couleurs, boutons et images ne sont pas repris.
+
+**Brouillon Outlook (Microsoft Graph).** Le brouillon Outlook se crée directement dans la boîte de l'utilisateur, par Microsoft Graph. Il demande une inscription d'application dans Microsoft Entra, à faire une seule fois :
 
 1. Dans le portail Microsoft Entra, Inscriptions d'applications, Nouvelle inscription, comptes de cet annuaire, plateforme **Application monopage (SPA)**.
 2. Ajouter comme URI de redirection l'adresse affichée dans Settings.

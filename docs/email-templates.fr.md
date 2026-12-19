@@ -163,11 +163,13 @@ Un tableau dynamique affiche les lignes liées à la fiche (les opportunités d'
 
 | Onglet | Réglages |
 | --- | --- |
-| Source | Les lignes à afficher, choisies dans une liste, et le nom du tableau |
+| Source | Les lignes à afficher, choisies dans une liste, et le nom du tableau. Deux origines : **Enfants de l'enregistrement** (les fiches liées à la fiche du template) ou **Enfants d'un parent** (les fiches liées à une fiche que la fiche du template référence) |
 | Colonnes | Champs, titre, alignement, format et ordre ; champs d'une fiche liée, sur **2 niveaux** au plus |
 | Lignes | **Filtre** (mêmes règles que les conditions), **tri** sur 3 critères au plus, limite de lignes, texte ou rien si le tableau est vide |
 | Groupe | **Regroupement** par un champ, avec sous-totaux, et **total général** |
 | Style | 8 styles prêts, couleur d'accent, en-tête coloré, bordures, première colonne en gras, lignes alternées |
+
+Exemple « enfants d'un parent » : un template sur les transactions peut lister les opportunités du contact de la transaction. On choisit alors **Enfants d'un parent**, le champ de recherche à suivre (ici le contact), puis la relation des opportunités. Si ce champ est vide sur la fiche, le tableau reste vide et l'onglet Test le signale.
 
 ### 4.7 Liens dynamiques et boutons d'action
 

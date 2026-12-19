@@ -163,11 +163,13 @@ A dynamic table shows the rows linked to the record (an account's opportunities,
 
 | Tab | Settings |
 | --- | --- |
-| Source | The rows to show, chosen from a list, and the table's name |
+| Source | The rows to show, chosen from a list, and the table's name. Two origins: **Children of the record** (the records linked to the template's record) or **Children of a parent** (the records linked to a record that the template's record points to) |
 | Columns | Fields, title, alignment, format and order; fields of a linked record, over **2 levels** at most |
 | Rows | **Filter** (same rules as conditions), **sort** on up to 3 criteria, row limit, text or nothing if the table is empty |
 | Group | **Grouping** by a field, with subtotals, and a **grand total** |
 | Style | 8 ready-made styles, accent color, colored header, borders, bold first column, alternating rows |
+
+Example of "children of a parent": a template on transactions can list the opportunities of the transaction's contact. You pick **Children of a parent**, the lookup field to follow (here the contact), then the opportunities relationship. If that field is empty on the record, the table stays empty and the Test tab says so.
 
 ### 4.7 Dynamic links and action buttons
 

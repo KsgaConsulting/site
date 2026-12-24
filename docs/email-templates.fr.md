@@ -1,6 +1,6 @@
 Ce guide explique comment fonctionne Email Templates, du premier template jusqu'à l'e-mail créé depuis une fiche. Pour une première prise en main, lisez les parties 1, 3, 5 et 8. Le reste se consulte selon le besoin. Les écrans Dynamics 365 sont ceux d'un environnement de développement, en anglais ; l'éditeur et le sélecteur s'affichent dans la langue de l'utilisateur (ici le français).
 
-**Tester sans rien installer.** La [démo interactive](solutions/email-templates/demo) a trois parcours, avec de vrais templates et des fiches fictives. A : un template se construit tout seul sous vos yeux et le résultat se calcule avec le vrai moteur. B : on choisit un template depuis une fiche et on crée le brouillon. C : on ajoute, modifie et retire le bouton.
+**Tester sans rien installer.** La [démo interactive](solutions/email-templates/demo) a quatre parcours, avec de vrais templates et des fiches fictives. A : un template se construit tout seul sous vos yeux et le résultat se calcule avec le vrai moteur. B : on choisit un template depuis une fiche (au choix avec le sélecteur avancé ou le sélecteur simple) et on crée le brouillon. C : on ajoute, modifie et retire le bouton. D : on exporte des templates vers un fichier et on les importe.
 
 ## 1. Comment ça marche
 
@@ -10,24 +10,27 @@ Trois personnes interviennent, chacune à son moment :
 
 1. **L'auteur écrit un template** dans l'application « KSGA Email Templates » : le texte, les données de la fiche à insérer, les conditions, les tableaux, les valeurs à demander (les paramètres).
 2. **L'administrateur pose un bouton « Email template »** dans la barre de commandes des fiches concernées, depuis l'écran Settings.
-3. **L'utilisateur clique sur le bouton**, choisit un template, renseigne les paramètres s'il y en a, vérifie l'aperçu, puis crée le brouillon de l'e-mail.
+3. **L'utilisateur clique sur le bouton**, choisit un template, renseigne les paramètres s'il y en a, vérifie l'aperçu, puis crée le brouillon de l'e-mail. Un bouton peut aussi être réglé sur un template précis : le clic crée alors l'e-mail tout de suite, sans choisir.
 
 Voici ce que voit l'utilisateur, sur une opportunité : le bouton dans la barre de commandes, puis la liste des templates proposés pour cette fiche.
 
 ![Les boutons Email template dans la barre de commandes d'une opportunité](docs/img/crm-bar.fr.png)
 
-![Le sélecteur : les templates proposés pour l'opportunité affichée](docs/img/crm-picker.fr.png)
+![Le sélecteur : les templates proposés pour l'opportunité affichée, groupés par catégorie](docs/img/et-selector.fr.png)
 
 | Mot | Sens dans ce guide |
 | --- | --- |
 | Template | Un modèle de message : destinataires, objet et corps |
 | Fiche | L'enregistrement affiché : un contact, un compte, une opportunité… |
 | Paramètre | Une valeur que l'utilisateur renseigne au moment de choisir le template (une remise, une date…) |
+| Catégorie | Le titre du groupe sous lequel un template apparaît dans le sélecteur (Premier contact, Suivi client…) |
+| Tag | Un mot technique, jamais affiché, qui sert à choisir quels templates un bouton propose (Client, Relance…) |
 | Mode | Ce qui se passe au clic sur un template : créer tout de suite, vérifier avant de créer, ou vérifier puis envoyer |
-| Bouton | L'action de la barre de commandes qui ouvre le sélecteur sur la fiche affichée |
+| Bouton | L'action de la barre de commandes qui ouvre le sélecteur sur la fiche affichée, ou qui crée l'e-mail d'un template précis |
+| Sélecteur | L'écran où l'on choisit le template : avancé (liste groupée et aperçu) ou simple (petite fenêtre avec un menu) |
 | Brouillon | L'e-mail créé, dans Dynamics ou dans Outlook : il n'est jamais envoyé sans action de l'utilisateur |
 
-**Sécurité.** L'envoi automatique est désactivé par défaut. L'envoi demande une confirmation explicite. Rien n'est envoyé sans action de l'utilisateur.
+**Sécurité.** L'envoi est désactivé par défaut. Une fois autorisé, le sélecteur demande une confirmation avant d'envoyer, sauf pour un bouton réglé sur « Envoyer directement » (voir 7.2). Rien n'est envoyé sans un clic de l'utilisateur.
 
 ## 2. Installer la solution
 
@@ -63,9 +66,11 @@ Cliquer sur **New** pour en créer un, ou ouvrir un template existant. Le formul
 2. La **description** : 300 caractères au plus, affichés sous le nom dans le sélecteur.
 3. Le **mode** : ce qui se passe quand l'utilisateur choisit le template (voir 6).
 4. La **fiche concernée** (champ **Table**) : contact, compte, opportunité… C'est le type de fiche sur lequel le template sera proposé. Une aide propose la recherche par nom, des raccourcis pour les fiches courantes et signale les fiches personnalisées. Ce choix se fait **à la création** : une fois enregistré, il est verrouillé (le cadenas).
-5. Les **catégories** : taper une étiquette puis cliquer sur **Add**. Le sélecteur permet de filtrer sur ces catégories (Client, Offre, Relance…).
+5. La **catégorie** (champ **Category**) : un texte libre, par exemple « Suivi client ». C'est le titre du groupe sous lequel le template apparaît dans le sélecteur. Les templates sans catégorie sont listés en premier, sans titre.
+6. L'**ordre** (champ **Order**) : un nombre entier. Dans une catégorie, les templates s'affichent du plus petit au plus grand ; ceux sans ordre passent en dernier. On numérote de 10 en 10 pour pouvoir glisser un template entre deux autres.
+7. Les **tags** : taper un mot puis cliquer sur **Add**. Un tag n'est jamais affiché à l'utilisateur : il sert aux boutons, qui peuvent ne proposer que les templates portant tel ou tel tag (Client, Offre, Relance…). Voir 7.
 
-![Le formulaire d'un template : nom, description, mode, fiche concernée et catégories](docs/img/crm-form.fr.png)
+![Le formulaire d'un template : nom, description, mode, fiche concernée, catégorie, ordre et tags](docs/img/et-build-form.fr.png)
 
 Enregistrer, puis cliquer sur **Edit** dans la barre de commandes : l'éditeur s'ouvre dans une fenêtre. Le bouton enregistre d'abord le formulaire s'il a été modifié.
 
@@ -79,9 +84,9 @@ Le propriétaire (Owner) est l'utilisateur à qui appartient le template. L'ongl
 
 Le parcours A de la démo déroule cet exemple (une offre sur une opportunité) ; chaque étape correspond à un geste de l'éditeur.
 
-1. **Choisir la fiche et les catégories, puis enregistrer.**
+1. **Choisir la fiche, la catégorie, l'ordre et les tags, puis enregistrer.**
 
-![Le formulaire du template : fiche et catégories choisies, template enregistré](docs/img/et-build-form.fr.png)
+![Le formulaire du template : fiche, catégorie, ordre et tags renseignés, template enregistré](docs/img/et-build-form.fr.png)
 
 2. **Insérer des champs et une relation.** Dans l'arbre Données, **+ Champs** ouvre la liste des champs de la fiche (filtre, un clic sur une ligne l'ajoute) ; **+ Relation** donne accès aux champs d'une fiche liée, ici le contact. Un clic sur **+** à droite d'un champ l'insère à l'endroit du curseur : dans À, dans l'objet ou dans le corps. Le texte se tape directement dans le message.
 
@@ -105,7 +110,7 @@ Avec la seconde (probabilité 30), c'est le texte Sinon, et le tableau montre se
 
 ## 4. L'éditeur
 
-L'éditeur s'ouvre en fenêtre depuis le bouton Edit. Il a trois onglets : **Éditeur** (on écrit), **Document** (le contenu du template en texte brut, pour un usage avancé) et **Test** (on voit le message calculé). L'en-tête rappelle le nom, la fiche concernée et les catégories, avec la langue de l'interface et la pastille **Aucun problème** (ou la liste de ce qui ne va pas).
+L'éditeur s'ouvre en fenêtre depuis le bouton Edit. Il a trois onglets : **Éditeur** (on écrit), **Document** (le contenu du template en texte brut, pour un usage avancé) et **Test** (on voit le message calculé). L'en-tête rappelle le nom, la fiche concernée et les tags, avec la langue de l'interface et la pastille **Aucun problème** (ou la liste de ce qui ne va pas).
 
 ![L'éditeur : l'arbre des données à gauche, le message à droite](docs/img/crm-editor.fr.png)
 
@@ -133,7 +138,7 @@ Un clic sur **+** insère la donnée à l'endroit du curseur. Le mot **utilisé*
 Une donnée insérée est une balise bleue dans le corps. Un double-clic ouvre ses options :
 
 - **Affichage** : la valeur, ou le libellé du champ.
-- **Format** : nombre (décimales), montant (devise, décimales), date, date et heure (modèle libre, par exemple `dd/MM/yyyy`), oui / non (libellés choisis).
+- **Format** : nombre (décimales, ou modèle libre comme `#,##0.00 €` ou `000000`), montant (devise, décimales), date, date et heure (formats proposés ou modèle libre, par exemple `dd/MM/yyyy`), oui / non (libellés choisis).
 - **Valeur si vide** : un texte de remplacement. Le réglage général du template s'applique ensuite.
 
 ### 4.4 Mise en forme
@@ -218,7 +223,7 @@ Un clic sur un paramètre l'ouvre ; **New Template Parameter** en ajoute un.
 | Lignes, Min, Max, avec heure, dates autorisées | Selon le type : taille de la zone de texte, bornes d'un nombre ou d'un montant, heure d'une date, dates permises |
 | Aide | Un texte affiché sous le champ |
 
-Il n'y a pas de valeur par défaut : le champ part vide, sauf si le sélecteur est appelé avec une valeur (voir 7.5).
+Il n'y a pas de valeur par défaut : le champ part vide, sauf si le sélecteur est appelé avec une valeur (voir 7.6).
 
 ### 5.3 Les types
 
@@ -280,7 +285,7 @@ L'utilisateur voit d'avance les règles de chaque champ, puis les erreurs de sai
 
 Un paramètre de type Recherche fait **choisir une fiche** à l'utilisateur : par exemple un collègue invité ou un contact sponsor. On règle la liste de fiches proposées, une **vue** qui les filtre (vide : toutes) et le **nombre maximal** proposé (50 par défaut). La fiche choisie se comporte comme la fiche principale : dans l'arbre Données, elle a ses propres champs et relations, et on peut insérer son nom ou l'un de ses champs.
 
-### 5.8 Les quatre templates à paramètres livrés
+### 5.8 Les templates à paramètres de l'exemple
 
 | Template | Paramètres |
 | --- | --- |
@@ -288,6 +293,9 @@ Un paramètre de type Recherche fait **choisir une fiche** à l'utilisateur : pa
 | Contact – Invitation à un événement | Nom de l'événement (texte), date et heure (à partir d'aujourd'hui), lieu (choix), nombre de places (entier de 1 à 10), collègue invité (recherche de contact avec fonction et e-mail) |
 | Compte – Compte rendu de réunion | Date de la réunion (jusqu'à aujourd'hui), résumé (texte de 6 lignes), budget évoqué (montant de 0 à 1 000 000), contact sponsor (recherche de contact), prochaine étape (texte) |
 | Opportunité – Relance personnalisée | Ton du message (cordial ou ferme), réponse souhaitée avant le (date après aujourd'hui), téléphone de rappel, lien vers la proposition (adresse web) |
+| Contact – Compte rendu de rendez-vous | Date du rendez-vous (jusqu'à aujourd'hui), résumé des échanges, société concernée (recherche), budget évoqué (montant), prochaine relance (date après aujourd'hui), prochaine étape |
+| Contact – Présentation d'un collègue | Collègue à présenter (recherche, obligatoire), motif de la mise en relation, premier échange proposé (date), mode de contact (choix) |
+| Contact – Relance pour un document | Nom du document, date de retour souhaitée (après aujourd'hui), ton du message (choix), lien du document (adresse web), téléphone de rappel |
 
 ## 6. Le mode d'un template
 
@@ -295,7 +303,7 @@ Le mode, réglé sur le template, décide de ce que fait le clic dans le sélect
 
 | Mode | Ce que voit l'utilisateur |
 | --- | --- |
-| **Create** | Un clic sur la carte crée le brouillon et l'ouvre tout de suite. S'il y a des paramètres à saisir, l'étape Vérifier s'affiche d'abord |
+| **Create** | Dans le sélecteur avancé, un clic sur le template crée le brouillon et l'ouvre tout de suite. S'il y a des paramètres à saisir, l'étape Vérifier s'affiche d'abord. Dans le sélecteur simple, le clic sur **Créer l'e-mail** reste nécessaire |
 | **Check and create** (défaut) | L'étape Vérifier : paramètres, aperçu et destinataires. Le bouton Créer l'e-mail crée puis ouvre le brouillon |
 | **Check, create and send** | Même étape Vérifier, puis deux boutons : Créer le brouillon seulement et Créer et envoyer. L'envoi demande une confirmation : « Envoyer maintenant à n destinataire(s) » et **Oui, envoyer** |
 
@@ -308,38 +316,46 @@ Pour le mode d'envoi :
 
 ## 7. Le bouton « Email template »
 
-Un bouton est une **action de la barre de commandes** d'une fiche, pour une application (ici Sales Hub). Il ouvre le sélecteur sur la fiche affichée. Seuls les types de fiche qui ont des templates sont proposés. Les boutons se gèrent depuis **Settings**, dans la section « Boutons Email template » : liste (icône, fiche, application, catégories), Modifier, Retirer et Ajouter un bouton.
+Un bouton est une **action de la barre de commandes** d'une fiche, pour une application (ici Sales Hub). Il ouvre le sélecteur sur la fiche affichée, ou crée directement l'e-mail d'un template précis. Seuls les types de fiche qui ont des templates sont proposés. Les boutons se gèrent depuis **Settings**, dans la section « Boutons Email template » : liste (icône, fiche, application, tags ou template, action, règle), Modifier, Retirer et Ajouter un bouton.
 
-![La liste des boutons dans Settings](docs/img/crm-buttons.fr.png)
-
-Chaque bouton a son libellé et ses catégories : le bouton « Customer outreach » ne propose que les templates de la catégorie Client, « Internal email » ceux de la catégorie Interne, « Email template » tous les templates. Un même type de fiche peut donc porter plusieurs boutons, comme on le voit dans la barre de commandes d'une opportunité (partie 1).
+Chaque bouton a son libellé et ses **tags** : le bouton « Customer outreach » ne propose que les templates portant le tag Client, « Internal email » ceux qui portent le tag Interne, « Email template » tous les templates. Un même type de fiche peut donc porter plusieurs boutons, comme on le voit dans la barre de commandes d'une opportunité (partie 1).
 
 ### 7.1 Créer un bouton
 
 La fenêtre d'ajout suit quatre étapes :
 
 1. **Fiche et application** : les types de fiche qui ont des templates, avec leur nombre ; l'application dont la barre est concernée.
-2. **Aspect** : libellé, **titre et sous-titre de l'infobulle** (affichés au survol ; titre vide : le libellé), catégories (saisie libre ou puces tirées des templates de la fiche, vides : toutes), **icône**.
+2. **Aspect et contenu** : libellé, **titre et sous-titre de l'infobulle** (affichés au survol ; titre vide : le libellé), **tags** (saisie libre séparée par `|`, ou puces tirées des templates de la fiche ; vide : tous les templates), **template** et **action** (voir 7.2), **icône**.
 3. **Position** : la barre de commandes réelle du formulaire s'affiche. On **fait glisser le bouton orange** à l'endroit voulu, ou on utilise les flèches.
-4. **Règle d'accès** (facultatif) : voir 7.3.
+4. **Règle d'accès** (facultatif) : voir 7.4.
 
-![La fenêtre de modification d'un bouton : libellé, catégories, infobulle et icône](docs/img/crm-button-dialog.fr.png)
-
-![La fenêtre d'ajout d'un bouton, avec la barre de commandes réelle](docs/img/et-dialog.fr.png)
+![La fenêtre d'ajout d'un bouton : tags, template, action et icône](docs/img/et-dialog.fr.png)
 
 **Icônes.** Trois possibilités : la galerie de 22 icônes de la solution, une **ressource web image** (SVG ou PNG) de l'organisation, ou l'**import d'un fichier SVG** (200 Ko au plus).
 
-### 7.2 Modifier et retirer
+### 7.2 Un template précis et son action
 
-**Modifier** rouvre la fenêtre : la fiche et l'application sont fixes ; libellé, infobulle, catégories, icône, position et règle changent. Le template imposé et les paramètres fournis par le bouton sont conservés. **Retirer** supprime le bouton.
+La liste **Template** laisse le choix à l'utilisateur (« Choisi dans la liste à chaque clic ») ou impose un template. Avec un template imposé, on choisit l'**action** :
 
-### 7.3 La règle d'accès
+| Action | Ce qui se passe au clic |
+| --- | --- |
+| **Créer l'e-mail et l'ouvrir** | Le brouillon est créé puis ouvert, sans passer par le sélecteur |
+| **Envoyer directement et afficher le résultat** | L'e-mail est créé et **envoyé sans demande de confirmation**, puis le résultat s'affiche. Cela suppose que l'envoi est autorisé dans Settings, que l'e-mail est créé dans le CRM et qu'il y a au moins un destinataire ; sinon une petite fenêtre s'ouvre |
+| **Ouvrir le sélecteur** | Le sélecteur s'ouvre sur ce template, sans liste |
+
+Si le template a des paramètres à saisir, une petite fenêtre les demande, puis l'action est faite.
+
+### 7.3 Modifier et retirer
+
+**Modifier** rouvre la fenêtre : la fiche et l'application sont fixes ; le reste se change. Les paramètres fournis par le bouton à un template sont conservés. **Retirer** supprime le bouton.
+
+### 7.4 La règle d'accès
 
 Un bouton moderne ne peut pas être masqué ou grisé : il reste toujours visible. La règle est donc évaluée **au clic**, par une fonction JavaScript que vous écrivez : elle renvoie `true` si le template peut s'ouvrir, sinon un **texte d'erreur** qui s'affiche à l'utilisateur.
 
 1. Écrire une fonction dans une ressource web JavaScript, avec le contexte du formulaire en argument.
 2. La choisir dans la fenêtre (ressource web, puis nom complet de la fonction).
-3. La fonction renvoie `true` (le sélecteur s'ouvre) ou un texte (l'erreur affichée à l'utilisateur, le sélecteur ne s'ouvre pas).
+3. La fonction renvoie `true` (l'action se poursuit) ou un texte (l'erreur affichée à l'utilisateur, rien ne s'ouvre).
 
 Modèle de fonction proposé par la fenêtre :
 
@@ -357,11 +373,16 @@ Rules.canOpen = function (formContext) {
 };
 ```
 
-### 7.4 Publication et rechargement
+### 7.5 Publication : quand faut-il attendre ?
 
-Chaque création, modification ou retrait est **publié** : comptez **1 à 2 minutes**, pendant lesquelles les boutons n'apparaissent pas. Il faut ensuite **recharger l'application** par Ctrl+F5 : les navigateurs et le cache de l'application gardent l'ancienne barre.
+| Ce que vous changez | Prise en compte |
+| --- | --- |
+| Tags, template, action, règle | **Au clic suivant**, sans publication |
+| Libellé, infobulle, icône, position, nouveau bouton, retrait | Après **publication** : 1 à 2 minutes, puis recharger l'application (Ctrl+F5) |
 
-### 7.5 Appeler le sélecteur depuis votre propre code
+L'écran attend la fin de la publication et l'indique.
+
+### 7.6 Appeler le sélecteur depuis votre propre code
 
 Pour écrire vos propres règles (un bouton personnalisé, un script de formulaire…), appelez directement la fonction du sélecteur : il suffit de lui passer les informations de la fiche.
 
@@ -378,25 +399,36 @@ Ksga.EmailTemplate.Selector.open({
 | --- | --- |
 | `entity` | Le type de la fiche (obligatoire) : `contact`, `account`, `opportunity`… |
 | `id` | L'identifiant de la fiche (obligatoire) |
-| `categories` | Facultatif : ne propose que les templates qui portent une de ces catégories |
+| `categories` | Facultatif : liste de **tags** ; seuls les templates qui en portent un sont proposés |
 | `templateId` | Facultatif : impose un template, la liste est sautée |
+| `action` | Facultatif, avec `templateId` : `"open"` (créer et ouvrir) ou `"send"` (envoyer directement) |
 | `params` | Facultatif : valeurs de paramètres déjà remplies, par clé de paramètre (voir 5.2) ; l'utilisateur ne les saisit plus |
 
-Pour un bouton de formulaire, `Ksga.EmailTemplate.Selector.openFromForm(PrimaryControl, categories, templateId, paramsJson)` prend la fiche du formulaire : `categories` est un texte séparé par `|` (`"Client|Offre"`), et `paramsJson` un texte du type `{"discount":"10","partner":"@parentaccountid"}` où une valeur `@colonne` est lue sur la fiche affichée. La ressource web `ksga_EmailTemplateSelector.js` doit être chargée sur la page.
+Pour un bouton de formulaire, `Ksga.EmailTemplate.Selector.openFromForm(PrimaryControl, tags, templateId, paramsJson, ruleWebResource, ruleFunction, action)` prend la fiche du formulaire : `tags` est un texte séparé par `|` (`"Client|Offre"`), et `paramsJson` un texte du type `{"discount":"10","partner":"@parentaccountid"}` où une valeur `@colonne` est lue sur la fiche affichée. La ressource web `ksga_EmailTemplateButton.js` doit être chargée sur la page.
 
 ## 8. Créer un e-mail depuis une fiche
 
-Le sélecteur s'ouvre depuis le bouton Email template de la barre de commandes. Il reçoit la fiche affichée ; rien n'est écrit en dur pour un type de fiche.
+Le sélecteur s'ouvre depuis le bouton Email template de la barre de commandes. Il reçoit la fiche affichée ; rien n'est écrit en dur pour un type de fiche. Deux présentations existent, au choix dans Settings (voir 9).
 
-1. **Choisir** : une grille de cartes (nom, description, catégories, badge de mode) pour les templates actifs de cette fiche, avec une recherche sur le nom et la description et un filtre par catégories. Si le bouton impose des catégories, seuls les templates qui en portent une sont proposés. S'il n'en reste qu'un, il est présélectionné, mais rien n'est créé avant un clic. Le badge de chaque carte rappelle le mode : « Crée l'e-mail », « Aperçu, puis création », « Aperçu, création et envoi ».
+### 8.1 Le sélecteur avancé
+
+1. **Choisir** : la liste des templates actifs de la fiche, **groupés par catégorie** et triés par ordre, avec leur description et le badge de mode (« Crée l'e-mail », « Aperçu, puis création », « Aperçu, création et envoi »). Une recherche porte sur le nom, la description et la catégorie. Si le bouton porte des tags, seuls les templates correspondants sont proposés. S'il n'en reste qu'un, il est ouvert d'avance, mais rien n'est créé avant un clic.
 2. **Vérifier** : le template et ses paramètres à gauche, l'aperçu à droite avec À, Cc, Cci et Objet. L'aperçu se recalcule à chaque saisie (voir 5.5). La barre du bas dit ce qui va se passer.
 3. **Terminé** : le résultat et l'ouverture de l'e-mail.
 
-![Le sélecteur sur une opportunité : les templates de la fiche](docs/img/et-selector.fr.png)
+![Le sélecteur avancé sur une opportunité : les templates groupés par catégorie](docs/img/et-selector.fr.png)
 
 ![L'étape Vérifier d'un template à paramètres, avec l'aperçu du message](docs/img/et-check.fr.png)
 
-**Ce qui est créé.** Selon les réglages (voir 9) : une activité e-mail Dynamics en **brouillon**, liée à la fiche (champ « Concerne »), avec l'utilisateur comme expéditeur et les destinataires résolus ; ou un **brouillon Outlook**. Le brouillon Dynamics s'ouvre et le sélecteur se ferme.
+### 8.2 Le sélecteur simple
+
+Une petite fenêtre : un **menu déroulant** groupé par catégorie, puis, une fois le template choisi, sa description, ses paramètres, le destinataire (« À ») et la barre d'action. Il n'y a pas d'aperçu du message. Les boutons à template imposé avec une action utilisent toujours cette petite fenêtre.
+
+![Le sélecteur simple : le template choisi, ses paramètres et la barre d'action](docs/img/et-selector-simple.fr.png)
+
+### 8.3 Ce qui est créé
+
+Selon les réglages (voir 9) : une activité e-mail Dynamics en **brouillon**, liée à la fiche (champ « Concerne »), avec l'utilisateur comme expéditeur et les destinataires résolus ; ou un **brouillon Outlook**. Le brouillon Dynamics s'ouvre et le sélecteur se ferme.
 
 ![Le brouillon créé dans Dynamics](docs/img/et-draft.fr.png)
 
@@ -404,7 +436,7 @@ Le sélecteur s'ouvre depuis le bouton Email template de la barre de commandes. 
 
 L'entrée **Settings** de l'application KSGA Email Templates (l'écran s'intitule « Paramètres ») est l'unique emplacement de réglage de la solution. Ces réglages valent pour tous les templates et ne sont pas à confondre avec les paramètres d'un template (partie 5).
 
-![L'écran Settings : où créer l'e-mail](docs/img/crm-settings.fr.png)
+![L'écran Settings : où créer l'e-mail, envoi et type de sélecteur](docs/img/et-settings.fr.png)
 
 | Réglage | Effet |
 | --- | --- |
@@ -412,6 +444,7 @@ L'entrée **Settings** de l'application KSGA Email Templates (l'écran s'intitul
 | **Connexion Microsoft** | Authentification unique (par défaut) ou fenêtre de connexion. Ce choix concerne la connexion à Microsoft Graph, pas la destination. Affiché seulement pour « Brouillon Outlook » et « Les deux » |
 | **Identifiant de l'application et tenant** | L'application Microsoft Entra utilisée pour les brouillons Outlook (voir 10) |
 | **Autoriser l'envoi** | Interrupteur général, **désactivé par défaut**. Désactivé, les templates en mode envoi ne créent que le brouillon |
+| **Type de sélecteur** | **Avancé** (défaut) : liste groupée par catégorie puis vérification avec aperçu. **Simple** : petite fenêtre avec un menu déroulant, sans aperçu (voir 8) |
 | **Tester la connexion** | Trois contrôles : application renseignée, connexion Microsoft, boîte Outlook accessible (droit d'écrire des brouillons) |
 
 Laisser l'envoi désactivé dans les environnements de développement et de test. Plus bas dans l'écran, la section « Boutons Email template » gère les boutons (partie 7).
@@ -431,7 +464,49 @@ Le brouillon s'ouvre dans Outlook sur le web. Les images y deviennent des pièce
 
 **Connexion.** En authentification unique, l'éditeur utilise le jeton en cache, puis une connexion silencieuse avec la session Microsoft de Dynamics, et n'ouvre une fenêtre que si Microsoft l'exige. Si le consentement des utilisateurs est interdit dans le tenant, un administrateur doit l'accorder une fois. Si les cookies tiers sont bloqués, la connexion passe par la fenêtre.
 
-## 11. Copier des templates d'un environnement à un autre
+## 11. Créer un e-mail sans l'interface (Power Automate, plugin)
+
+La solution fournit l'action **`ksga_CreateEmailFromTemplate`** (Custom API Dataverse). Elle crée l'e-mail d'un template pour un enregistrement, avec le même calcul que le sélecteur, et renvoie l'identifiant de l'e-mail. Elle sert dans un flux Power Automate, un plugin ou un appel à l'API Web.
+
+| Entrée | Obligatoire | Rôle |
+| --- | --- | --- |
+| `EntityName` | oui | Nom logique du type de fiche (`contact`) |
+| `EntityId` | oui | La fiche concernée ; elle devient le « Concerne » de l'e-mail |
+| `TemplateId` | oui | Le template : actif et fait pour ce type de fiche |
+| `Send` | non (non) | Oui : l'e-mail est envoyé après sa création |
+| `Parameters` | non | Les valeurs des paramètres, en JSON : `{"offer":"pro","discount":"10"}` |
+| `To`, `Cc`, `Bcc` | non | Adresses séparées par `;`, `,` ou un retour à la ligne, ajoutées à l'e-mail |
+
+La sortie est `EmailId`.
+
+**Destinataires.** Ceux du template sont calculés d'abord ; les adresses de `To`, `Cc` et `Bcc` sont ensuite ajoutées, sauf si elles figurent déjà dans l'e-mail (À, Cc ou Cci, sans tenir compte des majuscules). Une adresse mal formée fait échouer l'appel avant toute création.
+
+**Paramètres.** Les clés sont celles des paramètres du template. Un nombre s'écrit `12.5`, une date `AAAA-MM-JJ` (avec heure : `AAAA-MM-JJThh:mm`), un choix par sa valeur, des choix multiples par des valeurs séparées par `;`, une recherche par l'identifiant de la fiche. Les règles du template s'appliquent, et une clé inconnue est refusée.
+
+**Envoi.** `Send` = oui envoie réellement, avec la boîte de l'utilisateur qui appelle. Le réglage « Autoriser l'envoi » de Settings ne concerne que le sélecteur : ici, c'est l'appelant qui décide. Sans destinataire, rien n'est créé. Si l'envoi échoue, le brouillon reste et son identifiant figure dans le message d'erreur. Le mode du template n'a pas d'effet.
+
+**Droits.** L'action s'exécute avec les droits de l'appelant : lire les templates et leurs paramètres ainsi que les données utilisées, et créer des e-mails.
+
+**Power Automate** : action Dataverse « Effectuer une action non liée », nom `ksga_CreateEmailFromTemplate`, puis renseigner les entrées.
+
+**Plugin C#** :
+
+```csharp
+var request = new OrganizationRequest("ksga_CreateEmailFromTemplate")
+{
+    ["EntityName"] = "contact",
+    ["EntityId"] = contactId,
+    ["TemplateId"] = templateId,
+    ["Send"] = false,
+    ["Cc"] = "equipe@exemple.fr",
+    ["Parameters"] = "{\"offer\":\"pro\"}",
+};
+var emailId = (Guid)service.Execute(request)["EmailId"];
+```
+
+**API Web** : `POST /api/data/v9.2/ksga_CreateEmailFromTemplate` avec les mêmes noms en JSON.
+
+## 12. Copier des templates d'un environnement à un autre
 
 Vous avez préparé vos templates dans un environnement de développement et vous voulez les retrouver en test ou en production ? Plutôt que de tout recréer à la main, copiez-les : l'application exporte les templates (avec leurs paramètres) dans un fichier, que vous importez dans l'autre environnement.
 
@@ -478,13 +553,13 @@ Les **avertissements** signalent un élément absent de l'environnement (un cham
 - La table du template doit exister dans l'environnement de destination, et vous devez avoir le droit de créer et modifier des templates.
 - Les onglets **Exporter** et **Importer** sont accessibles depuis les deux boutons, quelle que soit la page d'où vous partez.
 
-## 12. Exemples guidés
+## 13. Exemples guidés
 
 Les trois premiers exemples reprennent la démo : un template livré, une fiche fictive et le message calculé par le moteur de l'éditeur. Les adresses sont fictives.
 
-### 11.1 Contact : suite à un échange téléphonique
+### 13.1 Contact : suite à un échange téléphonique
 
-**Template.** Contact – Suite à notre échange téléphonique (catégories Client et Suivi, mode Check and create) : un compte rendu d'appel avec un tableau d'actions fixes, un **tableau dynamique** des tâches ouvertes du contact (filtre sur l'état ouvert, tri par échéance) et des conditions Si / Sinon si / Sinon qui choisissent le moyen de rappel selon les coordonnées connues (mobile, téléphone fixe ou aucun).
+**Template.** Contact – Suite à notre échange téléphonique (catégorie Suivi client, tags Client et Suivi, mode Check and create) : un compte rendu d'appel avec un tableau d'actions fixes, un **tableau dynamique** des tâches ouvertes du contact (filtre sur l'état ouvert, tri par échéance) et des conditions Si / Sinon si / Sinon qui choisissent le moyen de rappel selon les coordonnées connues (mobile, téléphone fixe ou aucun).
 
 **Données.** Contact Heriberto Nathan, directeur commercial chez Fabrikam, Inc., avec un téléphone fixe et un mobile ; deux tâches ouvertes et une tâche terminée. L'utilisateur connecté est Camille Durand.
 
@@ -496,9 +571,9 @@ Les trois premiers exemples reprennent la démo : un template livré, une fiche 
 
 ![Le sélecteur sur un contact : aperçu du message calculé](docs/img/et-ex1.fr.png)
 
-### 11.2 Compte : revue trimestrielle
+### 13.2 Compte : revue trimestrielle
 
-**Template.** Compte – Revue trimestrielle des opportunités (Client et Suivi) : chiffres clés, opportunités **regroupées par statut** avec sous-totaux et total général, demandes de support ouvertes regroupées par priorité, et un paragraphe qui dépend du chiffre d'affaires.
+**Template.** Compte – Revue trimestrielle des opportunités (catégorie Suivi client, tags Client et Suivi) : chiffres clés, opportunités **regroupées par statut** avec sous-totaux et total général, demandes de support ouvertes regroupées par priorité, et un paragraphe qui dépend du chiffre d'affaires.
 
 **Données.** Compte Fabrikam, Inc. : 6 200 000 € de chiffre d'affaires, 320 salariés, à Lyon ; trois opportunités (une gagnée, deux en cours) et trois demandes de support (deux ouvertes).
 
@@ -511,9 +586,9 @@ Les trois premiers exemples reprennent la démo : un template livré, une fiche 
 
 ![Le sélecteur sur un compte : opportunités regroupées et total général](docs/img/et-ex2.fr.png)
 
-### 11.3 Opportunité : proposition personnalisée (paramètres)
+### 13.3 Opportunité : proposition personnalisée (paramètres)
 
-**Template.** Opportunité – Proposition personnalisée (Client et Offre) : quatre paramètres demandés à l'utilisateur, utilisés dans l'objet, dans le texte et dans des conditions sur la formule choisie (voir la partie 5).
+**Template.** Opportunité – Proposition personnalisée (catégorie Offres, tags Client et Offre) : quatre paramètres demandés à l'utilisateur, utilisés dans l'objet, dans le texte et dans des conditions sur la formule choisie (voir la partie 5).
 
 **Données et valeurs.** Opportunité « 10 Airpot XL Coffee Makers for Alpine Ski House » (54 000 €, clôture le 29/01/2027). L'utilisateur choisit la formule **Pro**, une remise de **10** (entre 0 et 30), une validité au 31/12/2026 (après aujourd'hui) et un message personnel.
 
@@ -526,25 +601,25 @@ Les trois premiers exemples reprennent la démo : un template livré, une fiche 
 
 ![Le sélecteur sur une opportunité : paramètres préremplis et aperçu](docs/img/et-ex3.fr.png)
 
-### 11.4 Contact : invitation à un webinaire
+### 13.4 Contact : invitation à un webinaire
 
-**Template.** Contact – Invitation à notre prochain webinaire (Client et Marketing) : un arrière-plan de message, une bannière, des cartes de chiffres (date, heure, durée), un programme en quatre étapes, un bouton d'inscription et une mention légale ; une condition adapte une phrase à la fonction du contact.
+**Template.** Contact – Invitation à notre prochain webinaire (catégorie Marketing, tags Client et Marketing) : un arrière-plan de message, une bannière, des cartes de chiffres (date, heure, durée), un programme en quatre étapes, un bouton d'inscription et une mention légale ; une condition adapte une phrase à la fonction du contact.
 
 **Résultat pour Heriberto Nathan** (directeur commercial) : objet « Heriberto, vous êtes invité(e) à notre webinaire », et la phrase « Pour vous, commercial(e) : une session dédiée aux relances et au suivi du pipeline ». Un contact à une autre fonction reçoit une autre phrase.
 
 ![Invitation à un webinaire : bannière, cartes et programme](docs/img/et-res1.fr.png)
 
-### 11.5 Compte : renouvellement de contrat
+### 13.5 Compte : renouvellement de contrat
 
-**Template.** Compte – Renouvellement de contrat (Client et Relance) : un bandeau, un **comparatif fixe en trois options** dont chaque ligne porte un bouton d'action, et un tableau dynamique des projets en cours, présent seulement si le compte en a (condition « a au moins une ligne »).
+**Template.** Compte – Renouvellement de contrat (catégorie Suivi client, tags Client et Relance) : un bandeau, un **comparatif fixe en trois options** dont chaque ligne porte un bouton d'action, et un tableau dynamique des projets en cours, présent seulement si le compte en a (condition « a au moins une ligne »).
 
 **Résultat pour Fabrikam, Inc.** : trois options avec leurs boutons, puis les deux projets en cours (32 000 € et 18 500 €) et le total général de 50 500 €.
 
 ![Renouvellement : trois options avec boutons et projets en cours](docs/img/et-res2.fr.png)
 
-### 11.6 Opportunité : clôture d'une affaire perdue
+### 13.6 Opportunité : clôture d'une affaire perdue
 
-**Template.** Opportunité – Clôture : affaire perdue (Client et Suivi) : un message courtois, un **sondage en un clic** (un bouton par raison) et un ton qui dépend de l'enjeu.
+**Template.** Opportunité – Clôture : affaire perdue (catégorie Clôture, tags Client et Suivi) : un message courtois, un **sondage en un clic** (un bouton par raison) et un ton qui dépend de l'enjeu.
 
 **Résultat pour « 10 Airpot XL Coffee Makers for Alpine Ski House »** : l'enjeu étant important, le message ajoute « votre retour nous serait particulièrement précieux », puis propose les quatre raisons (le prix, les délais, un autre fournisseur, le besoin a changé).
 
@@ -552,7 +627,7 @@ Les trois premiers exemples reprennent la démo : un template livré, une fiche 
 
 Le bas de la page de démo présente le résultat de chacun des templates livrés, pour la fiche choisie.
 
-## 13. Bon à savoir
+## 14. Bon à savoir
 
 ### Compatibilité avec Outlook
 
@@ -566,13 +641,13 @@ L'interface de l'éditeur, du sélecteur et des Settings existe en **anglais, fr
 
 | Constat | Explication et remède |
 | --- | --- |
-| Le bouton n'apparaît pas | La publication prend 1 à 2 minutes, puis il faut recharger par Ctrl+F5. Après une modification, les caches du navigateur peuvent retarder le changement |
+| Le bouton n'apparaît pas, ou garde son ancien libellé | La publication prend 1 à 2 minutes, puis il faut recharger par Ctrl+F5. Les caches du navigateur peuvent retarder le changement. Tags, template, action et règle s'appliquent sans publication |
 | Le bouton ne se masque pas ni ne se grise | Un bouton moderne ne le permet pas avec une règle d'accès : la règle est évaluée au clic |
-| Aucun e-mail n'est envoyé | L'envoi est désactivé par défaut (voir 9), et le mode du template doit être Check, create and send |
+| Aucun e-mail n'est envoyé | L'envoi est désactivé par défaut (voir 9) ; il faut aussi que le mode du template soit Check, create and send, ou que le bouton soit réglé sur « Envoyer directement » |
 | « Aucun destinataire » | L'adresse est vide pour cette fiche : renseigner la fiche, ou ajouter un destinataire fixe |
 | Le brouillon refuse un destinataire | L'organisation peut refuser l'envoi à un destinataire non reconnu : l'adresse est rattachée à un contact, un utilisateur, un prospect ou un compte quand c'est possible |
 | Impossible d'ajouter un bouton | Créer un bouton demande le droit de personnaliser, et la fiche doit avoir au moins un template |
-| Le sélecteur ne liste rien | Aucun template actif pour cette fiche, ou aucun ne porte la catégorie du bouton |
+| Le sélecteur ne liste rien | Aucun template actif pour cette fiche, ou aucun ne porte un tag du bouton |
 | Le message ne s'affiche pas, « Pour afficher le message : … est obligatoire » | Un paramètre obligatoire n'est pas renseigné ou ne respecte pas sa règle (voir 5.5) |
 | Le template est refusé à l'enregistrement | Il est trop volumineux : réduire ou remplacer les images |
 | Une valeur manque dans l'aperçu | Un champ du template absent de la fiche est ignoré et signalé dans les remarques |
